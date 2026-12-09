@@ -903,9 +903,9 @@ class _Team5B1B2State extends State<Team5B1B2> {
                             .update(
                               name.isEmpty
                                   ? {
-                                      'name': '와인',
-                                      'option5': '와인딩시승', //시승상태 기본 비교 비대면
-                                      'option8': 'A-1', //A-1 A-2 C D
+                                      'name': '비교',
+                                      'option5': '현장비교', //시승상태 기본 비교 비대면
+                                      'option8': 'A-2', //A-1 A-2 C D
                                     }
                                   : {
                                       'name': '',
@@ -920,7 +920,7 @@ class _Team5B1B2State extends State<Team5B1B2> {
                     child: Column(
                       children: [
                         Text(
-                          '와인딩',
+                          '현장비교',
                           style: TextStyle(
                             fontSize: 11, // 텍스트 크기 증가
                             fontWeight: FontWeight.bold, // 텍스트를 굵게
@@ -928,7 +928,7 @@ class _Team5B1B2State extends State<Team5B1B2> {
                           ),
                         ),
                         Text(
-                          'A-1',
+                          'A-2',
                           style: TextStyle(
                             fontSize: 11, // 텍스트 크기 증가
                             fontWeight: FontWeight.bold, // 텍스트를 굵게
@@ -1036,7 +1036,65 @@ class _Team5B1B2State extends State<Team5B1B2> {
                     child: Column(
                       children: [
                         Text(
-                          '현장 비동승',
+                          '현장비동승',
+                          style: TextStyle(
+                            fontSize: 10, // 텍스트 크기 증가
+                            fontWeight: FontWeight.bold, // 텍스트를 굵게
+                            color: Colors.black87, // 텍스트 색상
+                          ),
+                        ),
+                        Text(
+                          'A-2',
+                          style: TextStyle(
+                            fontSize: 11, // 텍스트 크기 증가
+                            fontWeight: FontWeight.bold, // 텍스트를 굵게
+                            color: Colors.black87, // 텍스트 색상
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 5,
+                ),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      padding: EdgeInsets.symmetric(horizontal: 20),
+                      backgroundColor: Colors.grey, // 버튼 색상
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8), // 버튼 둥글게
+                      ),
+                    ),
+                    onPressed: () async {
+                      Navigator.pop(context);
+
+                      try {
+                        await FirebaseFirestore.instance
+                            .collection(TEAM5FIELD)
+                            .doc(dataId)
+                            .update(
+                          name.isEmpty
+                              ? {
+                            'name': '비동',
+                            'option5': '비동승', //시승상태 기본 비교 비대면
+                            'option8': 'A-1', //A-1 A-2 C D
+                          }
+                              : {
+                            'name': '',
+                            'option5': '',
+                            'option8': '',
+                          },
+                        );
+                      } catch (e) {
+                        print(e);
+                      }
+                    },
+                    child: Column(
+                      children: [
+                        Text(
+                          '비동승',
                           style: TextStyle(
                             fontSize: 11, // 텍스트 크기 증가
                             fontWeight: FontWeight.bold, // 텍스트를 굵게
@@ -1044,7 +1102,7 @@ class _Team5B1B2State extends State<Team5B1B2> {
                           ),
                         ),
                         Text(
-                          'A-2',
+                          'A-1',
                           style: TextStyle(
                             fontSize: 11, // 텍스트 크기 증가
                             fontWeight: FontWeight.bold, // 텍스트를 굵게
@@ -1167,29 +1225,41 @@ class _Team5B1B2State extends State<Team5B1B2> {
                             .collection(TEAM5FIELD)
                             .doc(dataId)
                             .update(
-                              name.isEmpty
-                                  ? {
-                                      'name': '컬러',
-                                      'option5': '컬러확인', //시승상태 기본 비교 비대면
-                                      'option8': 'C', //A-1 A-2 C D
-                                    }
-                                  : {
-                                      'name': '',
-                                      'option5': '',
-                                      'option8': '',
-                                    },
-                            );
+                          name.isEmpty
+                              ? {
+                            'name': '와인',
+                            'option5': '와인딩시승', //시승상태 기본 비교 비대면
+                            'option8': 'A-1', //A-1 A-2 C D
+                          }
+                              : {
+                            'name': '',
+                            'option5': '',
+                            'option8': '',
+                          },
+                        );
                       } catch (e) {
                         print(e);
                       }
                     },
-                    child: Text(
-                      '컬러 C',
-                      style: TextStyle(
-                        fontSize: 11, // 텍스트 크기 증가
-                        fontWeight: FontWeight.bold, // 텍스트를 굵게
-                        color: Colors.black87, // 텍스트 색상
-                      ),
+                    child: Column(
+                      children: [
+                        Text(
+                          '와인딩',
+                          style: TextStyle(
+                            fontSize: 11, // 텍스트 크기 증가
+                            fontWeight: FontWeight.bold, // 텍스트를 굵게
+                            color: Colors.black87, // 텍스트 색상
+                          ),
+                        ),
+                        Text(
+                          'A-1',
+                          style: TextStyle(
+                            fontSize: 11, // 텍스트 크기 증가
+                            fontWeight: FontWeight.bold, // 텍스트를 굵게
+                            color: Colors.black87, // 텍스트 색상
+                          ),
+                        ),
+                      ],
                     ),
                   ),
                 ),

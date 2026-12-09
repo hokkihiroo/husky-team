@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:cloud_firestore/cloud_firestore.dart';
@@ -5,6 +6,7 @@ import 'package:firebase_storage/firebase_storage.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_1_message.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_carList.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_electric.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_ipcha_view.dart';
@@ -15,10 +17,7 @@ import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_sm
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5_adress.dart';
 
 class Team5Mainview extends StatefulWidget {
-  const Team5Mainview({super.key,
-    required this.name,
-    required this.email
-  });
+  const Team5Mainview({super.key, required this.name, required this.email});
 
   final String name;
   final String email;
@@ -34,9 +33,9 @@ class _Team5MainviewState extends State<Team5Mainview> {
   String CarScheduleAdress = formatTodayDate();
   String dayOfWeek = '';
   int bottomAction = 0;
+
   // 흡연 상태
   bool isSmoking = false;
-
 
 // 사진 업로드 중복 실행 방지
   bool isUploading = false;
@@ -55,6 +54,21 @@ class _Team5MainviewState extends State<Team5Mainview> {
     DateTime now = DateTime.now();
     dayOfWeek = getDayOfWeek(now);
     _loadBrandModels();
+
+    if (widget.email == 'gj@teamhusky.co.kr') {
+      _listenMessage();
+    }
+  }
+
+  // 페이지 종료 시 Firestore 메시지 구독 해제
+  @override
+  void dispose() {
+    messageSubscription?.cancel();
+    messageSubscription = null;
+
+    debugPrint('메시지 실시간 감지 구독 해제');
+
+    super.dispose();
   }
 
 // 브랜드 넣기에 사용하는 브랜드를 각각 담아서 맵에 담는과정
@@ -95,6 +109,260 @@ class _Team5MainviewState extends State<Team5Mainview> {
       }
     }
   }
+
+  ////////////////////////////////////////////
+  // 지엠컴에 쪽지보내는기능
+  void _showMessageDialog() {
+    if (widget.email != 'gj@teamhusky.co.kr') {
+      showDialog(
+        context: context,
+        builder: (context) {
+          return AlertDialog(
+            backgroundColor: const Color(0xFF222222),
+            title: const Text(
+              '안내',
+              style: TextStyle(
+                color: Color(0xFFFFC107),
+                fontWeight: FontWeight.bold,
+              ),
+            ),
+            content: const Text(
+              '지엠컴에 보내는 공식쪽지는 \n인포에서만 가능합니다.',
+              style: TextStyle(
+                color: Colors.white,
+                fontSize: 16,
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(context),
+                child: const Text(
+                  '확인',
+                  style: TextStyle(color: Color(0xFFFFC107)),
+                ),
+              ),
+            ],
+          );
+        },
+      );
+
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (context) {
+        return const Team5_1Message();
+      },
+    );
+  }
+
+  //////////////////////////////////////////////////////////
+  // 메시지 실시간 감지 구독
+  StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
+      messageSubscription;
+
+  // 마지막으로 확인한 메시지 시간
+  DateTime? lastMessageTime;
+
+  // 마지막으로 확인한 메시지 ID
+  String? lastMessageId;
+
+// Firestore 메시지 실시간 감지
+  void _listenMessage() {
+    print('메시지 실시간감지 시작');
+    messageSubscription =
+        FirebaseFirestore.instance.doc(MESSAGE1).snapshots().listen((snapshot) {
+      if (!snapshot.exists) return;
+
+      final data = snapshot.data();
+
+      if (data == null) return;
+
+      final message = data['message'] ?? '';
+      final messageId = data['messageId'] ?? '';
+
+      if (message.toString().isEmpty || messageId.toString().isEmpty) {
+        return;
+      }
+
+      // 최초 데이터는 기존 메시지이므로 표시하지 않음
+      if (lastMessageId == null) {
+        lastMessageId = messageId.toString();
+
+        debugPrint('최초 메시지 확인: $message');
+
+        return;
+      }
+
+      // 새로운 메시지 감지
+      if (messageId.toString() != lastMessageId) {
+        lastMessageId = messageId.toString();
+
+        debugPrint('새로운 메시지 도착!');
+        debugPrint('메시지 내용: $message');
+
+        // 다이얼로그 표시
+        if (mounted) {
+          // 새 메시지 도착 시 알림음
+          SystemSound.play(SystemSoundType.alert);
+          _showReceivedMessage(message.toString());
+        }
+      }
+    }, onError: (error) {
+      debugPrint('메시지 감지 오류: $error');
+    });
+  }
+
+///////////////////////////////////////////////////////////////////////////////
+  // 확인했습니다 자동 답변 전송
+  Future<void> _sendConfirmMessage() async {
+    try {
+      await FirebaseFirestore.instance.doc(MESSAGE2).set({
+        'message': '넵 확인했습니다!',
+        'createdAt': FieldValue.serverTimestamp(),
+        'messageId': DateTime.now().microsecondsSinceEpoch.toString(),
+        'from': '팀허스키',
+      });
+
+      debugPrint('확인했습니다. 답변 전송 완료');
+    } catch (e) {
+      debugPrint('답변 전송 실패: $e');
+    }
+  }
+
+///////////////////////////////////////////////////////////
+  // 메시지 수신될때  다이얼로그 띄우기
+  void _showReceivedMessage(String message) {
+    if (!mounted) return;
+
+    showDialog(
+      context: context,
+      barrierDismissible: false,
+      builder: (dialogContext) {
+        return AlertDialog(
+          backgroundColor: const Color(0xFF222222),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          title: Row(
+            children: [
+              const Icon(
+                Icons.mail_outline_rounded,
+                color: Color(0xFFFFC107),
+                size: 28,
+              ),
+              const SizedBox(width: 10),
+              const Text(
+                '새로운 메시지',
+                style: TextStyle(
+                  color: Color(0xFFFFC107),
+                  fontWeight: FontWeight.bold,
+                  fontSize: 18,
+                ),
+              ),
+              const Spacer(),
+              TextButton(
+                onPressed: () {
+                  Navigator.pop(dialogContext);
+                  _showMessageDialog();
+                },
+                child: const Text(
+                  '직접답변',
+                  style: TextStyle(
+                    color: Colors.white70,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          content: Text(
+            message,
+            style: const TextStyle(
+              color: Colors.white,
+              fontSize: 20,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          actions: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  // 확인답변하기
+                  SizedBox(
+                    height: 38,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFFFFC107),
+                        foregroundColor: Colors.black,
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      onPressed: () async {
+                        Navigator.pop(dialogContext);
+
+                        await _sendConfirmMessage();
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('확인답변 전송완료.'),
+                          ),
+                        );
+                      },
+                      child: const Text(
+                        '확인답변하기',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                  SizedBox(
+                    width: 20,
+                  ),
+                  SizedBox(
+                    height: 38,
+                    child: ElevatedButton(
+                      style: ElevatedButton.styleFrom(
+                        backgroundColor: const Color(0xFF333333),
+                        foregroundColor: const Color(0xFFFFC107),
+                        elevation: 0,
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        side: const BorderSide(
+                          color: Color(0xFFFFC107),
+                          width: 1,
+                        ),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                      ),
+                      onPressed: () {
+                        Navigator.pop(dialogContext);
+                      },
+                      child: const Text(
+                        '닫기',
+                        style: TextStyle(
+                          fontWeight: FontWeight.bold,
+                          fontSize: 14,
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        );
+      },
+    );
+  }
+
 ////////////////////////////////////////////////////////////////////////////////
 
 // 사진 선택 및 업로드
@@ -290,6 +558,7 @@ class _Team5MainviewState extends State<Team5Mainview> {
       debugPrint('타임라인 사진 조회 오류: $e');
     }
   }
+
   ////////////////////////////////////////////////////////////////////////
 
   @override
@@ -297,53 +566,77 @@ class _Team5MainviewState extends State<Team5Mainview> {
     return Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
-          title: Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+          title: null,
+          titleSpacing: 0,
+
+          // 화면 정중앙 제목
+          flexibleSpace: const Center(
+            child: Text(
+              '제네시스 광주',
+              style: TextStyle(
+                color: Colors.yellow,
+                fontWeight: FontWeight.bold,
+                fontSize: 20,
+              ),
+            ),
+          ),
+
+          // 왼쪽: 뒤로가기 + 메시지
+          leadingWidth: 110,
+          leading: Row(
             children: [
-              Expanded(
+              IconButton(
+                onPressed: () {
+                  Navigator.pop(context);
+                },
+                icon: const Icon(
+                  Icons.arrow_back,
+                  color: Color(0xFFFFC107),
+                ),
+              ),
+              IconButton(
+                onPressed: _showMessageDialog,
+                icon: const Icon(
+                  Icons.message,
+                  color: Color(0xFFFFC107),
+                  size: 23,
+                ),
+                tooltip: '메시지 보내기',
+              ),
+            ],
+          ),
+
+          // 오른쪽: 전기차
+          actions: [
+            GestureDetector(
+              onTap: () {
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                    builder: (context) => Team5Electric(),
+                  ),
+                );
+              },
+              child: const Padding(
+                padding: EdgeInsets.symmetric(horizontal: 16),
                 child: Center(
-                  child: GestureDetector(
-                    onTap: () {
-                      showDialog(
-                        context: context,
-                        builder: (context) {
-                          return const Team5Search();
-                        },
-                      );
-                    },
-                    child: Text(
-                      '제네시스 광주',
-                      style: TextStyle(
-                        color: Colors.yellow, // 골드 컬러로 고급스러움 강조
-                      ),
+                  child: Text(
+                    '전기차',
+                    style: TextStyle(
+                      color: Colors.yellow,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 20,
                     ),
                   ),
                 ),
               ),
-              GestureDetector(
-                onTap: () {
-                  Navigator.push(
-                    context,
-                    MaterialPageRoute(builder: (context) => Team5Electric()),
-                  );
-                },
-                child: Text(
-                  '전기차',
-                  style: TextStyle(
-                    color: Colors.yellow, // 골드 컬러로 고급스러움 강조
-                    decorationColor: Colors.white,
-                    // 줄 색상
-                    decorationThickness: 2, // 줄 두께
-                  ),
-                ),
-              ),
-            ],
-          ),
-          iconTheme: IconThemeData(
-            color: Color(0xFFC6A667), // 골드 컬러
-          ),
+            ),
+          ],
+
           backgroundColor: Colors.black,
-          centerTitle: true,
+          iconTheme: const IconThemeData(
+            color: Color(0xFFC6A667),
+          ),
         ),
         body: SingleChildScrollView(
           child: Column(
@@ -366,7 +659,8 @@ class _Team5MainviewState extends State<Team5Mainview> {
                           InkWell(
                             borderRadius: BorderRadius.circular(10),
                             onTap: () async {
-                              final doc = FirebaseFirestore.instance.doc(SMOKING);
+                              final doc =
+                                  FirebaseFirestore.instance.doc(SMOKING);
 
                               try {
                                 final snapshot = await doc.get();
@@ -374,7 +668,8 @@ class _Team5MainviewState extends State<Team5Mainview> {
                                     snapshot.data()?['name']?.toString() ?? '';
 
                                 await doc.update({
-                                  'name': currentName.isEmpty ? widget.name : '',
+                                  'name':
+                                      currentName.isEmpty ? widget.name : '',
                                 });
 
                                 if (!mounted) return;
@@ -415,14 +710,24 @@ class _Team5MainviewState extends State<Team5Mainview> {
                   ),
 
                   // 중앙 입차 대기
-                  const Expanded(
+                  Expanded(
                     child: Center(
-                      child: Text(
-                        '입차 대기',
-                        style: TextStyle(
-                          fontSize: 15,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.white,
+                      child: GestureDetector(
+                        onTap: () {
+                          showDialog(
+                            context: context,
+                            builder: (context) {
+                              return const Team5Search();
+                            },
+                          );
+                        },
+                        child: Text(
+                          '번호검색',
+                          style: TextStyle(
+                            fontSize: 15,
+                            fontWeight: FontWeight.bold,
+                            color: Colors.white,
+                          ),
                         ),
                       ),
                     ),
@@ -469,18 +774,18 @@ class _Team5MainviewState extends State<Team5Mainview> {
                               ),
                               child: isUploading
                                   ? const SizedBox(
-                                width: 19,
-                                height: 19,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
-                                ),
-                              )
+                                      width: 19,
+                                      height: 19,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                        color: Colors.white,
+                                      ),
+                                    )
                                   : const Icon(
-                                Icons.add,
-                                size: 19,
-                                color: Colors.white,
-                              ),
+                                      Icons.add,
+                                      size: 19,
+                                      color: Colors.white,
+                                    ),
                             ),
                           ),
                         ],
@@ -497,6 +802,8 @@ class _Team5MainviewState extends State<Team5Mainview> {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: widget.email,
+
               ),
               SizedBox(
                 height: 10,
@@ -514,17 +821,15 @@ class _Team5MainviewState extends State<Team5Mainview> {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: widget.email,
               ),
               Divider(
                 color: Colors.white, // 선 색상
                 thickness: 2.0, // 선 두께
               ),
-
-
               SizedBox(
                 height: 10,
               ),
-
               Team5Outcar(
                 name: widget.name,
                 email: widget.email,
@@ -603,116 +908,536 @@ class _Team5MainviewState extends State<Team5Mainview> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
-            topic,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 30,
-              color: Colors.black,
-            ),
+          backgroundColor: const Color(0xFFF3F1EC),
+          surfaceTintColor: Colors.transparent,
+          elevation: 12,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
           ),
-          actions: [
-            TextField(
-              keyboardType: TextInputType.number,
-              autofocus: true,
-              inputFormatters: [
-                FilteringTextInputFormatter.allow(RegExp('[0-9]')),
-              ],
-              maxLength: 4,
-              decoration: InputDecoration(
-                hintText: hint,
-                hintStyle: TextStyle(
-                  color: Colors.grey, // 기본 힌트 색은 회색
+          titlePadding: const EdgeInsets.fromLTRB(22, 24, 22, 8),
+          contentPadding: const EdgeInsets.fromLTRB(22, 10, 22, 8),
+          actionsPadding: const EdgeInsets.fromLTRB(22, 8, 22, 22),
+
+          // 제목
+          title: Row(
+            children: [
+              Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF17233C),
+                  borderRadius: BorderRadius.circular(13),
+                ),
+                child: const Icon(
+                  Icons.directions_car_filled_outlined,
+                  color: Color(0xFFE6D19A),
+                  size: 23,
                 ),
               ),
-              onChanged: (value) {
-                carNumber = value;
-              },
-            ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding:
-                          EdgeInsets.symmetric(vertical: 20.0), // 버튼의 위아래 패딩 조정
-                    ),
-                    onPressed: () async {
-                      String documentId = FirebaseFirestore.instance
-                          .collection(TEAM5FIELD)
-                          .doc()
-                          .id;
-                      try {
-                        await FirebaseFirestore.instance
-                            .collection(TEAM5FIELD)
-                            .doc(documentId)
-                            .set({
-                          'carNumber': carNumber,
-                          'enterName': '', //자가주차하면 여기에 자가라고 들어가게함
-                          'name': '',
-                          'createdAt': FieldValue.serverTimestamp(),
-                          'location': 0,
-                          'color': color,
-                          'etc': '',
-                          'movedLocation': '입차',
-                          'wigetName': '',
-                          'movingTime': '',
-                          'carBrand': '',
-                          'carModel': '',
-                          'option1': '', //필드에 있는 옵션1은 컬러5에 넣을 문서데이터저장
-                          'option2': '', //하이패스
-                          'option3': '', //기름잔량
-                          'option4': '', //총거리
-                          'option5': '', //시승차 기타
-                          'option6': '', //최근 3종 변경자 이름
-                          'option7': 0, //시승차 타입 (고객= 0 시승차 60= 1 70=2 80=3 90=4
-                          'option8': '',
-                          'option9': '',
-                          'option10':  FieldValue.serverTimestamp(),
-                          'option11': '',
-                          'option12': '',
-                        });
-                      } catch (e) {}
-
-                      try {
-                        await FirebaseFirestore.instance
-                            .collection(CarListAdress)
-                            .doc(documentId)
-                            .set({
-                          'carNumber': carNumber,
-                          'enterName': '', //자가주차하면 여기에 자가라고 들어가게함
-                          'enter': FieldValue.serverTimestamp(),
-                          'out': '',
-                          'outName': '',
-                          'outLocation': 10,
-                          'etc': '',
-                          'movedLocation': '',
-                          'wigetName': '',
-                          'movingTime': '',
-                          'carBrand': '',
-                          'carModel': '',
-                        });
-                      } catch (e) {}
-                      Navigator.pop(context);
-                    },
-                    child: Text('입력'),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Text(
+                  topic,
+                  style: const TextStyle(
+                    fontWeight: FontWeight.bold,
+                    fontSize: 23,
+                    color: Color(0xFF17233C),
                   ),
+                ),
+              ),
+            ],
+          ),
+
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              const Text(
+                '차량번호를 입력해주세요.',
+                style: TextStyle(
+                  fontSize: 13,
+                  color: Color(0xFF737B89),
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(height: 13),
+
+              // 차량번호 입력창
+              Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(14),
+                  border: Border.all(
+                    color: const Color(0xFFE0DDD5),
+                  ),
+                ),
+                child: TextField(
+                  keyboardType: TextInputType.number,
+                  autofocus: true,
+                  inputFormatters: [
+                    FilteringTextInputFormatter.allow(RegExp('[0-9]')),
+                  ],
+                  maxLength: 4,
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(
+                    fontSize: 25,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 5,
+                    color: Color(0xFF17233C),
+                  ),
+                  decoration: InputDecoration(
+                    hintText: hint,
+                    hintStyle: const TextStyle(
+                      fontSize: 15,
+                      letterSpacing: 0,
+                      color: Color(0xFFB0B3B9),
+                    ),
+                    counterText: '',
+                    border: InputBorder.none,
+                    contentPadding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 17,
+                    ),
+                  ),
+                  onChanged: (value) {
+                    carNumber = value;
+                  },
+                ),
+              ),
+            ],
+          ),
+
+          actions: [
+            Column(
+              children: [
+                Row(
+                  children: [
+                    // 입력 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF17233C),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 15),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId = FirebaseFirestore.instance
+                              .collection(TEAM5FIELD)
+                              .doc()
+                              .id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(TEAM5FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '입력',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
                 SizedBox(
-                  width: 15,
+                  height: 5,
                 ),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding:
-                          EdgeInsets.symmetric(vertical: 20.0), // 버튼의 위아래 패딩 조정
+                Row(
+                  children: [
+                    // 입력 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC6A667),
+                          foregroundColor: const Color(0xFF17233C),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId = FirebaseFirestore.instance
+                              .collection(TEAM5FIELD)
+                              .doc()
+                              .id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(TEAM5FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '카마스터',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '카마스터',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '카마스터',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
-                    onPressed: () async {
-                      Navigator.pop(context);
-                    },
-                    child: Text('취소'),
-                  ),
+
+                    const SizedBox(width: 10),
+
+                    // 취소 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC6A667),
+                          foregroundColor: const Color(0xFF17233C),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId = FirebaseFirestore.instance
+                              .collection(TEAM5FIELD)
+                              .doc()
+                              .id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(TEAM5FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '작업차량',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '작업차량',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '작업차량',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(
+                  height: 5,
+                ),
+                Row(
+                  children: [
+                    // 입력 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC6A667),
+                          foregroundColor: const Color(0xFF17233C),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId = FirebaseFirestore.instance
+                              .collection(TEAM5FIELD)
+                              .doc()
+                              .id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(TEAM5FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '카케어차량',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '카케어차량',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '카케어',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    // 취소 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC6A667),
+                          foregroundColor: const Color(0xFF17233C),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId = FirebaseFirestore.instance
+                              .collection(TEAM5FIELD)
+                              .doc()
+                              .id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(TEAM5FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '행사',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '행사',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '행사',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),
@@ -797,8 +1522,10 @@ class _LocationName extends StatelessWidget {
     );
   }
 }
+
 class _Lists extends StatelessWidget {
   final String name;
+  final String email;
 
   final Map<String, List<String>> domesticBrands;
   final Map<String, List<String>> importedFamousBrands;
@@ -810,6 +1537,7 @@ class _Lists extends StatelessWidget {
     required this.domesticBrands,
     required this.importedFamousBrands,
     required this.otherBrands,
+    required this.email,
   });
 
   @override
@@ -829,6 +1557,7 @@ class _Lists extends StatelessWidget {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: email,
               ),
             ],
           ),
@@ -845,6 +1574,8 @@ class _Lists extends StatelessWidget {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: email,
+
               ),
             ],
           ),
@@ -861,6 +1592,8 @@ class _Lists extends StatelessWidget {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: email,
+
               ),
             ],
           ),
@@ -877,6 +1610,8 @@ class _Lists extends StatelessWidget {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: email,
+
               ),
             ],
           ),
@@ -893,6 +1628,8 @@ class _Lists extends StatelessWidget {
                 domesticBrands: domesticBrands,
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
+                email: email,
+
               ),
             ],
           ),

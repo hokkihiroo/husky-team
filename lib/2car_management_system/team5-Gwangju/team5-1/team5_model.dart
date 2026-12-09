@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
@@ -12,6 +14,7 @@ class CarState extends StatefulWidget {
   final int reverse;
   final VoidCallback check;
   final String name;
+  final String email;
   final int fieldLocation;
 
   final Map<String, List<String>> domesticBrands;
@@ -28,6 +31,7 @@ class CarState extends StatefulWidget {
     required this.domesticBrands,
     required this.importedFamousBrands,
     required this.otherBrands,
+    required this.email,
   });
 
   @override
@@ -35,6 +39,17 @@ class CarState extends StatefulWidget {
 }
 
 class _CarStateState extends State<CarState> {
+  ////////////////////////////////////////////////////////
+
+  //컬러 변경시 즉 출차 누르면 컬러바뀌고 컬러가 2로 혹은 4로 바뀔때
+  //그때 바뀌기 두번울리는거 방지차원에서 기존 컬러값저장 용도
+  //지금 코드는 차량별로 마지막 color 값을 기억해 두고,
+  // 이전 값과 현재 값을 비교해서 알림음을 재생하는 방식.
+  final Map<String, int> _previousColors = {};
+
+
+  //////////////////////////////////////////////////////
+
   final repo = Team5Reposi(); //시승차 상태리스트 객체
 
   String dataId = ''; //차번호 클릭시 그 차번호에 고유 아이디값
@@ -832,6 +847,28 @@ class _CarStateState extends State<CarState> {
             .where((doc) => doc['location'] == widget.fieldLocation)
             .toList();
 
+        //인포만 소리 나오게 하려고
+        if (widget.email == 'gj@teamhusky.co.kr') {
+
+          // 차량 color 변경 감지
+          for (final doc in filteredDocs) {
+            final currentColor = doc['color'] as int? ?? 1;
+            final previousColor = _previousColors[doc.id];
+
+            // 1에서 2 또는 4로 변경된 경우에만 알림음
+            if (previousColor == 1 &&
+                (currentColor == 2 || currentColor == 4)) {
+              SystemSound.play(SystemSoundType.alert);
+            }
+
+            // 현재 상태 저장
+            _previousColors[doc.id] = currentColor;
+          }
+          _previousColors.removeWhere(
+                (id, color) => !filteredDocs.any((doc) => doc.id == id),
+          );
+        }
+
         return ListView.builder(
           padding: EdgeInsets.zero,
           shrinkWrap: true,
@@ -842,6 +879,7 @@ class _CarStateState extends State<CarState> {
               padding: const EdgeInsets.symmetric(horizontal: 10.0),
               child: GestureDetector(
                 onTap: () async {
+
                   //  활성화 시키면 bar 가 바뀜 데이터 클릭시마다
                   CarListAdress = TEAM5CARLIST + formatTodayDate();
                   Color5List = COLOR5 + formatTodayDate();
@@ -998,12 +1036,36 @@ class _CarStateState extends State<CarState> {
                     color: Colors.grey[700],
                   ),
                 ),
-                Text(
-                  '차량번호: $carNumber',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey[700],
+                GestureDetector(
+                  onTap: () async {
+                    try {
+                      await FirebaseFirestore.instance
+                          .collection(TEAM5FIELD) // 컬렉션 이름을 지정하세요
+                          .doc(dataId) // 삭제할 문서의 ID를 지정하세요
+                          .delete();
+                      print('문서 삭제 완료');
+                    } catch (e) {
+                      print('문서 삭제 오류: $e');
+                    }
+
+                    try {
+                      await FirebaseFirestore.instance
+                          .collection(CarListAdress)
+                          .doc(dataId)
+                          .delete();
+                      print('문서 삭제 완료');
+                    } catch (e) {
+                      print('문서 삭제 오류: $e');
+                    }
+                    Navigator.pop(context);
+                  },
+                  child: Text(
+                    '차량번호: $carNumber',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey[700],
+                    ),
                   ),
                 ),
                 Text(
@@ -1030,6 +1092,7 @@ class _CarStateState extends State<CarState> {
                           .update({
                         'color': color == 2 ? 1 : 2,
                         'option10': FieldValue.serverTimestamp(),
+                        'name': '',
                       });
                     } catch (e) {
                       print(e);
@@ -1251,7 +1314,6 @@ class _CarStateState extends State<CarState> {
                       ),
                     ),
                     onPressed: () async {
-
                       try {
                         await FirebaseFirestore.instance
                             .collection(TEAM5FIELD)
@@ -1342,12 +1404,19 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 1,
-                                'wigetName': widget.name, //이게 입차한사람임
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {}
                           },
                           child: Text(
                             'CX',
@@ -1378,12 +1447,19 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 2,
-                                'wigetName': widget.name, //이게 입차한사람임
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {}
                           },
                           child: Text(
                             'AE',
@@ -1414,12 +1490,19 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 3,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {}
                           },
                           child: Text(
                             'B벽',
@@ -1454,12 +1537,19 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 4,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {}
                           },
                           child: Text(
                             'B2',
@@ -1490,12 +1580,19 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 0,
-                                'wigetName': '',
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': '', //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {}
                           },
                           child: Text(
                             '대기',
@@ -1526,12 +1623,19 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 5,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {}
                           },
                           child: Text(
                             '기타',
@@ -1592,6 +1696,7 @@ class _CarStateState extends State<CarState> {
                           .doc(dataId)
                           .update({
                         'color': 4,
+                        'option10': FieldValue.serverTimestamp(),
                       });
                     } catch (e) {
                       print(e);
@@ -1941,7 +2046,7 @@ class _CarStateState extends State<CarState> {
                   ),
                 ),
                 InkWell(
-                  onTap: ()async {
+                  onTap: () async {
                     try {
                       await FirebaseFirestore.instance
                           .collection(TEAM5FIELD)
@@ -1953,8 +2058,6 @@ class _CarStateState extends State<CarState> {
                       print(e);
                     }
                     Navigator.pop(context);
-
-
                   },
                   child: Text(
                     '출발취소버튼',

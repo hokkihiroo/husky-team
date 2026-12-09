@@ -9,6 +9,7 @@ import '../team5_adress.dart';
 
 class Team5IpchaView extends StatefulWidget {
   final String name;
+  final String email;
 
   final Map<String, List<String>> domesticBrands;
   final Map<String, List<String>> importedFamousBrands;
@@ -20,6 +21,7 @@ class Team5IpchaView extends StatefulWidget {
     required this.domesticBrands,
     required this.importedFamousBrands,
     required this.otherBrands,
+    required this.email,
   });
 
   @override
@@ -27,6 +29,16 @@ class Team5IpchaView extends StatefulWidget {
 }
 
 class _Team5IpchaViewState extends State<Team5IpchaView> {
+  ////////////////////////////////////////////////////////
+
+  //컬러 변경시 즉 출차 누르면 컬러바뀌고 컬러가 2로 혹은 4로 바뀔때
+  //그때 바뀌기 두번울리는거 방지차원에서 기존 컬러값저장 용도
+  //지금 코드는 차량별로 마지막 color 값을 기억해 두고,
+  // 이전 값과 현재 값을 비교해서 알림음을 재생하는 방식.
+  final Map<String, int> _previousColors = {};
+
+
+  //////////////////////////////////////////////////////
 
   final repo = Team5Reposi();   //시승차 상태리스트 객체
 
@@ -321,6 +333,32 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
         // location이 0인 항목만 필터링
         final filteredDocs = docs.where((doc) => doc['location'] == 0).toList();
 
+
+
+
+        //인포만 소리 나오게 하려고
+        if (widget.email == 'gj@teamhusky.co.kr') {
+
+          // 차량 color 변경 감지
+          for (final doc in filteredDocs) {
+            final currentColor = doc['color'] as int? ?? 1;
+            final previousColor = _previousColors[doc.id];
+
+            // 1에서 2 또는 4로 변경된 경우에만 알림음
+            if (previousColor == 1 &&
+                (currentColor == 2 || currentColor == 4)) {
+              SystemSound.play(SystemSoundType.alert);
+            }
+
+            // 현재 상태 저장
+            _previousColors[doc.id] = currentColor;
+          }
+          _previousColors.removeWhere(
+                (id, color) => !filteredDocs.any((doc) => doc.id == id),
+          );
+        }
+
+
         return GridView.builder(
           padding: const EdgeInsets.symmetric(horizontal: 10.0),
           shrinkWrap: true,
@@ -480,12 +518,36 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                     color: Colors.grey[700],
                   ),
                 ),
-                Text(
-                  '차량번호: $carNumber',
-                  style: TextStyle(
-                    fontSize: 15,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey[700],
+                GestureDetector(
+                  onTap: () async {
+                    try {
+                      await FirebaseFirestore.instance
+                          .collection(TEAM5FIELD) // 컬렉션 이름을 지정하세요
+                          .doc(dataId) // 삭제할 문서의 ID를 지정하세요
+                          .delete();
+                      print('문서 삭제 완료');
+                    } catch (e) {
+                      print('문서 삭제 오류: $e');
+                    }
+
+                    try {
+                      await FirebaseFirestore.instance
+                          .collection(CarListAdress)
+                          .doc(dataId)
+                          .delete();
+                      print('문서 삭제 완료');
+                    } catch (e) {
+                      print('문서 삭제 오류: $e');
+                    }
+                    Navigator.pop(context);
+                  },
+                  child: Text(
+                    '차량번호: $carNumber',
+                    style: TextStyle(
+                      fontSize: 15,
+                      fontWeight: FontWeight.w500,
+                      color: Colors.grey[700],
+                    ),
                   ),
                 ),
                 Text(
@@ -512,6 +574,8 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                           .update({
                         'color': color == 2 ? 1 : 2,
                         'option10':  FieldValue.serverTimestamp(),
+                        'name':'',
+
                       });
                     } catch (e) {
                       print(e);
@@ -841,12 +905,20 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 1,
-                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {
+                            }
                           },
                           child: Text(
                             'CX',
@@ -877,12 +949,20 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 2,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {
+                            }
                           },
                           child: Text(
                             'AE',
@@ -913,12 +993,20 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 3,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {
+                            }
                           },
                           child: Text(
                             'B벽',
@@ -953,12 +1041,20 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 4,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {
+                            }
                           },
                           child: Text(
                             'B2',
@@ -989,12 +1085,20 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 5,
-                                'wigetName': widget.name,
                               });
                             } catch (e) {
                               print(e);
                             }
                             Navigator.pop(context);
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(CarListAdress)
+                                  .doc(dataId)
+                                  .update({
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+                              });
+                            } catch (e) {
+                            }
                           },
                           child: Text(
                             '기타',
@@ -1055,6 +1159,7 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                           .doc(dataId)
                           .update({
                         'color': 4,
+                        'option10': FieldValue.serverTimestamp(),
                       });
                     } catch (e) {
                       print(e);

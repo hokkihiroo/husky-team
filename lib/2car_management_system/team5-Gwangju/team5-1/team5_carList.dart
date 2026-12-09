@@ -1,4 +1,5 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
+import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:table_calendar/table_calendar.dart';
@@ -14,6 +15,11 @@ class Team5CarList extends StatefulWidget {
 }
 
 class _CarListState extends State<Team5CarList> {
+  // -------------------------------------------------------------
+  final ValueNotifier<int> totalCar = ValueNotifier<int>(0);
+
+  // 총 입차대수 관리
+  // 날짜별 차량 개수를 저장하고 화면에 실시간 반영
 
   DateTime selectedDate = DateTime.now();
   String DBAdress = formatTodayDate();
@@ -31,6 +37,9 @@ class _CarListState extends State<Team5CarList> {
     setState(() {
       selectedDate = goToOneDayAgo;
       DBAdress = year + month + day;
+
+      // 날짜 변경 시 총대수 초기화
+      totalCar.value = 0;
     });
   }
 
@@ -47,6 +56,9 @@ class _CarListState extends State<Team5CarList> {
         setState(() {
           selectedDate = nextDay;
           DBAdress = year + month + day;
+
+          // 날짜 변경 시 총대수 초기화
+          totalCar.value = 0;
         });
       }
     });
@@ -119,9 +131,12 @@ class _CarListState extends State<Team5CarList> {
                         selectedDate = _selectedDay!;
                         final year = selectedDate.year.toString();
                         final month =
-                        selectedDate.month.toString().padLeft(2, '0');
+                            selectedDate.month.toString().padLeft(2, '0');
                         final day = selectedDate.day.toString().padLeft(2, '0');
                         DBAdress = year + month + day;
+
+                        // 추가: 날짜 변경 시 총대수 초기화
+                        totalCar.value = 0;
                         Navigator.of(context).pop();
                       });
                     }
@@ -139,6 +154,13 @@ class _CarListState extends State<Team5CarList> {
         );
       },
     );
+  }
+
+  // 총대수 ValueNotifier 메모리 해제
+  @override
+  void dispose() {
+    totalCar.dispose();
+    super.dispose();
   }
 
   // 텍스트 만드는 함수 추가
@@ -180,7 +202,6 @@ class _CarListState extends State<Team5CarList> {
     return buffer.toString();
   }
 
-
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -196,7 +217,7 @@ class _CarListState extends State<Team5CarList> {
             Text(
               '고객차리스트',
               style: TextStyle(
-                color:Colors.white,
+                color: Colors.white,
                 fontSize: 18,
                 fontWeight: FontWeight.bold,
               ),
@@ -224,12 +245,22 @@ class _CarListState extends State<Team5CarList> {
               onPressRight: _nextDay,
               onPressGoToday: goToday,
               selectedDate: selectedDate,
+
+              // 추가: 총 입차대수 전달
+              totalCar: totalCar,
             ),
             // 🔥 selectedTab 값에 따라 다른 위젯 적용
-            _ListState() ,
+            _ListState(),
 // 기존 ListModel 유지
             ListModel(
               adress: DBAdress,
+
+              // 추가: Firestore에서 가져온 총대수를 전달받음
+              onTotalChanged: (count) {
+                if (mounted) {
+                  totalCar.value = count;
+                }
+              },
             ),
           ],
         ),
@@ -244,12 +275,17 @@ class _DateControl extends StatelessWidget {
   final VoidCallback onPressGoToday;
   final DateTime selectedDate;
 
-  const _DateControl(
-      {super.key,
-        required this.onPressLeft,
-        required this.onPressRight,
-        required this.onPressGoToday,
-        required this.selectedDate});
+  // 추가: 실시간 총 입차대수
+  final ValueListenable<int> totalCar;
+
+  const _DateControl({
+    super.key,
+    required this.onPressLeft,
+    required this.onPressRight,
+    required this.onPressGoToday,
+    required this.selectedDate,
+    required this.totalCar,
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -257,6 +293,7 @@ class _DateControl extends StatelessWidget {
       mainAxisAlignment: MainAxisAlignment.center,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
+        // 이전 날짜
         IconButton(
           icon: Icon(
             Icons.chevron_left_outlined,
@@ -264,17 +301,28 @@ class _DateControl extends StatelessWidget {
           ),
           onPressed: onPressLeft,
         ),
+
+        // 선택된 날짜
         Text(
           "${selectedDate.toLocal()}".split(' ')[0],
-          style: TextStyle(color: Colors.white, fontSize: 20),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+          ),
         ),
-        SizedBox(
-          width: 2,
-        ),
+
+        SizedBox(width: 2),
+
+        // 요일
         Text(
           getWeeks(selectedDate.weekday),
-          style: TextStyle(color: Colors.white, fontSize: 20),
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 20,
+          ),
         ),
+
+        // 다음 날짜
         IconButton(
           icon: Icon(
             Icons.chevron_right_outlined,
@@ -282,16 +330,45 @@ class _DateControl extends StatelessWidget {
           ),
           onPressed: onPressRight,
         ),
-        SizedBox(
-          width: 20,
+
+        // ==========================================
+        // 추가: 총 입차대수 표시
+        // 날짜별 Firestore 데이터 개수를 실시간 표시
+        // ==========================================
+        ValueListenableBuilder<int>(
+          valueListenable: totalCar,
+          builder: (context, count, child) {
+            return Container(
+              padding: const EdgeInsets.symmetric(
+                horizontal: 10,
+                vertical: 6,
+              ),
+              decoration: BoxDecoration(
+                color: const Color(0xFF263C35),
+                borderRadius: BorderRadius.circular(8),
+              ),
+              child: Text(
+                '총대수$count대',
+                style: const TextStyle(
+                  color: Color(0xFF8DE0AC),
+                  fontSize: 13,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            );
+          },
         ),
+
+        SizedBox(width: 10),
+
+        // 날짜 선택
         GestureDetector(
           onTap: onPressGoToday,
           child: Text(
             '날짜선택',
             style: TextStyle(
               color: Colors.white,
-              fontSize: 20,
+              fontSize: 16,
             ),
           ),
         ),
@@ -299,7 +376,6 @@ class _DateControl extends StatelessWidget {
     );
   }
 }
-
 
 class _ListState extends StatelessWidget {
   const _ListState({super.key});
@@ -341,9 +417,9 @@ class _ListState extends StatelessWidget {
   }
 }
 
-
-
 class ListModel extends StatelessWidget {
+  // 추가: 총대수 변경 시 부모에게 전달하는 함수
+  final ValueChanged<int> onTotalChanged;
   final String adress;
   String dataId = '';
   String carNumber = '';
@@ -359,13 +435,18 @@ class ListModel extends StatelessWidget {
   String selfParking = '';
   String movingTimeForTabOne = '';
 
-  ListModel({super.key, required this.adress,});
+  ListModel({
+    super.key,
+    required this.adress,
+    // 추가
+    required this.onTotalChanged,
+  });
 
   @override
   Widget build(BuildContext context) {
     return StreamBuilder(
       stream: FirebaseFirestore.instance
-          .collection(TEAM5CARLIST+adress)
+          .collection(TEAM5CARLIST + adress)
           .orderBy('enter')
           .snapshots(),
       builder: (BuildContext context,
@@ -377,6 +458,17 @@ class ListModel extends StatelessWidget {
         }
 
         final docs = snapshot.data!.docs;
+        // ==========================================
+// 추가: 현재 선택된 날짜의 총 입차대수 계산
+// ==========================================
+        final totalCar = docs.length;
+
+// 부모 화면에 총 입차대수 전달
+// 빌드 도중 setState가 실행되는 것을 방지하기 위해
+// 프레임이 끝난 후 전달
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          onTotalChanged(totalCar);
+        });
         return ListView.builder(
           shrinkWrap: true,
           physics: const NeverScrollableScrollPhysics(),
@@ -394,7 +486,7 @@ class ListModel extends StatelessWidget {
                   enterTime = getInTime(sam); //입차시각 변환코드
                   enterName = docs[index]['wigetName']; //입차한사람 이름
                   selfParking = docs[index]
-                  ['enterName']; // 자가주차하면 enterName으로 들어간데이터가 여기에 저장됨
+                      ['enterName']; // 자가주차하면 enterName으로 들어간데이터가 여기에 저장됨
                   etc = docs[index]['etc']; //특이사항
 
                   outTime = docs[index]['out'] is Timestamp
@@ -412,11 +504,9 @@ class ListModel extends StatelessWidget {
 
                   movedLocation = docs[index]['movedLocation']; //출차한위치 이름
 
-
                   final raw = docs[index]['movingTime'];
-                  movingTime = raw is Timestamp
-                      ? movingTimeGet(raw.toDate())
-                      : '';
+                  movingTime =
+                      raw is Timestamp ? movingTimeGet(raw.toDate()) : '';
                   showCarInfoBottomSheet(
                     context,
                     dataId,
@@ -458,19 +548,19 @@ class ListModel extends StatelessWidget {
   }
 
   void showCarInfoBottomSheet(
-      context,
-      id,
-      carNumber,
-      enterTime,
-      enterName,
-      etc,
-      outName,
-      outTime,
-      outLocation,
-      movedLocation,
-      adress,
-      selfParking,
-      ) {
+    context,
+    id,
+    carNumber,
+    enterTime,
+    enterName,
+    etc,
+    outName,
+    outTime,
+    outLocation,
+    movedLocation,
+    adress,
+    selfParking,
+  ) {
     showModalBottomSheet(
       context: context,
       isScrollControlled: true,
@@ -590,7 +680,7 @@ class ListModel extends StatelessWidget {
                                   ),
                                 ),
                                 actionsPadding:
-                                const EdgeInsets.fromLTRB(16, 0, 16, 16),
+                                    const EdgeInsets.fromLTRB(16, 0, 16, 16),
                                 actions: [
                                   TextButton(
                                     onPressed: () {
@@ -676,7 +766,12 @@ class ListModel extends StatelessWidget {
                             child: _carInfoRow('입차 시각', '$enterTime분'),
                           ),
                           Expanded(
-                            child: _carInfoRow('입차 담당자', '$enterName'),
+                            child: _carInfoRow(
+                              selfParking.trim() == '자가주차'
+                                  ? '자가주차 안내'
+                                  : '입차한사람',
+                              enterName,
+                            ),
                           ),
                         ],
                       ),
@@ -704,7 +799,12 @@ class ListModel extends StatelessWidget {
                         ],
                       ),
                       const SizedBox(height: 10),
-                      _carInfoRow('출차 담당자', outName ?? '-'),
+                      _carInfoRow(
+                        '출차한사람',
+                        selfParking.trim() == '자가주차'
+                            ? '자가주차'
+                            : outName ?? '-',
+                      ),
                     ],
                   ),
 
@@ -806,9 +906,7 @@ class ListModel extends StatelessWidget {
               ),
             ],
           ),
-
           const SizedBox(height: 13),
-
           ...children,
         ],
       ),

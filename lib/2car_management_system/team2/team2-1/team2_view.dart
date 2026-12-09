@@ -287,116 +287,367 @@ class _Team2ViewState extends State<Team2View> {
       context: context,
       builder: (BuildContext context) {
         return AlertDialog(
-          title: Text(
-            topic,
-            style: TextStyle(
-              fontWeight: FontWeight.bold,
-              fontSize: 30,
-              color:
-                Colors.black,
-            ),
+          backgroundColor: const Color(0xFFF3F1EC),
+          elevation: 12,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(22),
           ),
-          actions: [
-            TextField(
+          titlePadding: const EdgeInsets.fromLTRB(22, 22, 22, 10),
+          contentPadding: const EdgeInsets.fromLTRB(22, 8, 22, 12),
+          actionsPadding: const EdgeInsets.fromLTRB(22, 0, 22, 22),
+
+          // ==============================
+          // 상단 제목 디자인
+          // ==============================
+          title: Row(
+            children: [
+              Container(
+                width: 46,
+                height: 46,
+                decoration: BoxDecoration(
+                  color: const Color(0xFF17233C),
+                  borderRadius: BorderRadius.circular(14),
+                ),
+                child: const Icon(
+                  Icons.directions_car_rounded,
+                  color: Color(0xFFE6D19A),
+                  size: 25,
+                ),
+              ),
+              const SizedBox(width: 13),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      topic,
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w800,
+                        fontSize: 23,
+                        color: Color(0xFF17233C),
+                      ),
+                    ),
+                    const SizedBox(height: 3),
+                    const Text(
+                      '차량번호를 입력해주세요.',
+                      style: TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF737B89),
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
+          ),
+
+          // ==============================
+          // 차량번호 입력 영역
+          // ==============================
+          content: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: 15,
+              vertical: 5,
+            ),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+              border: Border.all(
+                color: const Color(0xFFE2E0DA),
+              ),
+            ),
+            child: TextField(
               keyboardType: TextInputType.number,
               autofocus: true,
               inputFormatters: [
                 FilteringTextInputFormatter.allow(RegExp('[0-9]')),
               ],
               maxLength: 4,
+              style: const TextStyle(
+                fontSize: 23,
+                fontWeight: FontWeight.w800,
+                letterSpacing: 4,
+                color: Color(0xFF17233C),
+              ),
+              textAlign: TextAlign.center,
               decoration: InputDecoration(
+                counterText: '',
+                border: InputBorder.none,
                 hintText: hint,
-                hintStyle: TextStyle(
-                  color:
-                   Colors.grey, // 기본 힌트 색은 회색
+                hintStyle: const TextStyle(
+                  color: Color(0xFFB5BAC3),
+                  fontSize: 15,
+                  letterSpacing: 0,
+                  fontWeight: FontWeight.w500,
+                ),
+                prefixIcon: const Icon(
+                  Icons.pin_outlined,
+                  color: Color(0xFFC6A667),
                 ),
               ),
               onChanged: (value) {
                 carNumber = value;
               },
             ),
-            Row(
-              mainAxisAlignment: MainAxisAlignment.spaceBetween,
-              children: [
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding:
-                          EdgeInsets.symmetric(vertical: 20.0), // 버튼의 위아래 패딩 조정
-                    ),
-                    onPressed: () async {
-                      String documentId =
-                          FirebaseFirestore.instance.collection(FIELD).doc().id;
-                      try {
-                        await FirebaseFirestore.instance
-                            .collection(FIELD)
-                            .doc(documentId)
-                            .set({
-                          'carNumber': carNumber,
-                          'enterName': '', //자가주차하면 여기에 자가라고 들어가게함
-                          'name': '',
-                          'createdAt': FieldValue.serverTimestamp(),
-                          'location': 0,
-                          'color': color,
-                          'etc': '',
-                          'movedLocation': '입차',
-                          'wigetName': '',
-                          'movingTime': '',
-                          'carBrand': '',
-                          'carModel': '',
-                          'option1': '',            //필드에 있는 옵션1은 컬러5에 넣을 문서데이터저장
-                          'option2': '',            //하이패스
-                          'option3': '',            //기름잔량
-                          'option4': '',            //총거리
-                          'option5': '',           //시승차 기타
-                          'option6': '',          //최근 3종 변경자 이름
-                          'option7': 0,          //시승차 타입 (고객= 0 시승차 60= 1 70=2 80=3 90=4
-                          'option8': '',
-                          'option9': '',
-                          'option10': FieldValue.serverTimestamp(),
-                          'option11': '',
-                          'option12': '',
-                        });
-                      } catch (e) {}
+          ),
 
-                      try {
-                        await FirebaseFirestore.instance
-                            .collection(CarListAdress)
-                            .doc(documentId)
-                            .set({
-                          'carNumber': carNumber,
-                          'enterName': '', //자가주차하면 여기에 자가라고 들어가게함
-                          'enter': FieldValue.serverTimestamp(),
-                          'out': '',
-                          'outName': '',
-                          'outLocation': 10,
-                          'etc': '',
-                          'movedLocation': '',
-                          'wigetName': '',
-                          'movingTime': '',
-                          'carBrand': '',
-                          'carModel': '',
-                        });
-                      } catch (e) {}
-                      Navigator.pop(context);
-                    },
-                    child: Text('입력'),
-                  ),
-                ),
-                SizedBox(
-                  width: 15,
-                ),
-                Expanded(
-                  child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      padding:
-                          EdgeInsets.symmetric(vertical: 20.0), // 버튼의 위아래 패딩 조정
+          // ==============================
+          // 기존 버튼 기능 유지
+          // ==============================
+          actions: [
+            Column(
+              children: [
+                Row(
+                  children: [
+                    // 입력 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFF17233C),
+                          foregroundColor: Colors.white,
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId =
+                              FirebaseFirestore.instance.collection(FIELD).doc().id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '입력',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
                     ),
-                    onPressed: () async {
-                      Navigator.pop(context);
-                    },
-                    child: Text('취소'),
-                  ),
+                  ],
+                ),
+
+                const SizedBox(height: 10),
+
+                Row(
+                  children: [
+                    // 두 번째 입력 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC6A667),
+                          foregroundColor: const Color(0xFF17233C),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId =
+                              FirebaseFirestore.instance.collection(FIELD).doc().id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '카마스터',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '카마스터',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '카마스터',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+
+                    const SizedBox(width: 10),
+
+                    // 두 번째 취소 버튼
+                    Expanded(
+                      child: ElevatedButton(
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: const Color(0xFFC6A667),
+                          foregroundColor: const Color(0xFF17233C),
+                          elevation: 0,
+                          padding: const EdgeInsets.symmetric(vertical: 17),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                        ),
+                        onPressed: () async {
+                          String documentId =
+                              FirebaseFirestore.instance.collection(FIELD).doc().id;
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(FIELD)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'name': '',
+                              'createdAt': FieldValue.serverTimestamp(),
+                              'location': 0,
+                              'color': color,
+                              'etc': '작업차량',
+                              'movedLocation': '입차',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                              'option1': '',
+                              'option2': '',
+                              'option3': '',
+                              'option4': '',
+                              'option5': '',
+                              'option6': '',
+                              'option7': 0,
+                              'option8': '',
+                              'option9': '',
+                              'option10': FieldValue.serverTimestamp(),
+                              'option11': '',
+                              'option12': '',
+                            });
+                          } catch (e) {}
+
+                          try {
+                            await FirebaseFirestore.instance
+                                .collection(CarListAdress)
+                                .doc(documentId)
+                                .set({
+                              'carNumber': carNumber,
+                              'enterName': '',
+                              'enter': FieldValue.serverTimestamp(),
+                              'out': '',
+                              'outName': '',
+                              'outLocation': 10,
+                              'etc': '작업차량',
+                              'movedLocation': '',
+                              'wigetName': '',
+                              'movingTime': '',
+                              'carBrand': '',
+                              'carModel': '',
+                            });
+                          } catch (e) {}
+
+                          Navigator.pop(context);
+                        },
+                        child: const Text(
+                          '작업차량',
+                          style: TextStyle(
+                            fontSize: 16,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ],
             ),

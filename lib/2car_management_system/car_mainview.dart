@@ -8,6 +8,7 @@ import 'package:team_husky/2car_management_system/team3/team3_view.dart';
 import 'package:team_husky/2car_management_system/team4/team4_view.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_mainView.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-2/team5-2_mainview.dart';
+import 'package:team_husky/2car_management_system/team5-Gwangju/team5-3/team5_GMCOM_main.dart';
 
 import '../5mypage/management/manegement/menues/teamMenues/brandManage.dart';
 import '../user/user_screen.dart';
@@ -24,7 +25,7 @@ class CarManagementSystem extends StatelessWidget {
   final String team;
   final String email;
 
-  final String cjAdress = 'zSvgctyCZUnOx8rYMioF';
+  final String cjAdress = 'zSvgctyCZUnOx8rYMioF'; //브랜드관리 데이터가 청주 컬렉션에 있어서 적어놓음
 
   // =========================
   // 색상
@@ -220,7 +221,6 @@ class CarManagementSystem extends StatelessWidget {
         backgroundColor: navy,
         foregroundColor: Colors.white,
         centerTitle: true,
-
         title: const Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -245,7 +245,6 @@ class CarManagementSystem extends StatelessWidget {
             ),
           ],
         ),
-
         actions: [
           IconButton(
             tooltip: '로그아웃',
@@ -284,7 +283,6 @@ class CarManagementSystem extends StatelessWidget {
             Row(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-
                 // -------------------------
                 // 강남
                 // -------------------------
@@ -296,7 +294,6 @@ class CarManagementSystem extends StatelessWidget {
                         title: '강남 [HMS]',
                         subtitle: '차량관리 시스템',
                       ),
-
                       _menuCard(
                         location: '강남 [HMS]',
                         title: '고객차 차량관리',
@@ -333,7 +330,6 @@ class CarManagementSystem extends StatelessWidget {
                         title: '수지 [GENESIS]',
                         subtitle: '차량관리 시스템',
                       ),
-
                       _menuCard(
                         location: '수지 [GENESIS]',
                         title: '고객차 차량관리',
@@ -439,8 +435,9 @@ class CarManagementSystem extends StatelessWidget {
                     location: '광주 [GENESIS]',
                     title: '고객차 차량관리',
                     onTap: () {
-                      if (team == 'NWIXrK7TWAq7gW8x1w1b' ||
-                          team == 'e46miKLAbe8CjR1RsQkR') {
+                      if ((team == 'NWIXrK7TWAq7gW8x1w1b' ||
+                              team == 'e46miKLAbe8CjR1RsQkR') &&
+                          email != 'gj1@teamhusky.co.kr') {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -465,8 +462,9 @@ class CarManagementSystem extends StatelessWidget {
                     location: '광주 [GENESIS]',
                     title: '시승차 상태관리',
                     onTap: () {
-                      if (team == 'NWIXrK7TWAq7gW8x1w1b' ||
-                          team == 'e46miKLAbe8CjR1RsQkR') {
+                      if ((team == 'NWIXrK7TWAq7gW8x1w1b' ||
+                              team == 'e46miKLAbe8CjR1RsQkR') &&
+                          email != 'gj1@teamhusky.co.kr') {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
@@ -483,7 +481,81 @@ class CarManagementSystem extends StatelessWidget {
                 ),
               ],
             ),
-
+            SizedBox(
+              height: 10,
+            ),
+            GestureDetector(
+              onTap: () {
+                if (team == 'NWIXrK7TWAq7gW8x1w1b' ||
+                    team == 'e46miKLAbe8CjR1RsQkR') {
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (context) => Team5GmcomMain(
+                        email: email,
+                      ),
+                    ),
+                  );
+                } else {
+                  _showDenied(context);
+                }
+              },
+              child: Container(
+                width: double.infinity,
+                height: 50,
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 16,
+                  vertical: 9,
+                ),
+                decoration: BoxDecoration(
+                  gradient: const LinearGradient(
+                    colors: [
+                      navyLight,
+                      navy,
+                    ],
+                    begin: Alignment.centerLeft,
+                    end: Alignment.centerRight,
+                  ),
+                  borderRadius: BorderRadius.circular(15),
+                  border: Border.all(
+                    color: gold,
+                    width: 1,
+                  ),
+                  boxShadow: [
+                    BoxShadow(
+                      color: navy.withOpacity(0.14),
+                      blurRadius: 9,
+                      offset: const Offset(0, 4),
+                    ),
+                  ],
+                ),
+                child: Row(
+                  children: [
+                    const Expanded(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            '광주 [GENESIS] 지엠컴 출차요청 전용프로그램',
+                            style: TextStyle(
+                              color: goldLight,
+                              fontSize: 14,
+                              fontWeight: FontWeight.w900,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    const Icon(
+                      Icons.chevron_right_rounded,
+                      color: goldLight,
+                      size: 22,
+                    ),
+                  ],
+                ),
+              ),
+            ),
             // ======================================================
             // 광주 / 브랜드관리 구분선
             // ======================================================
@@ -502,6 +574,10 @@ class CarManagementSystem extends StatelessWidget {
             // ======================================================
             GestureDetector(
               onTap: () {
+                if (email == 'gj1@teamhusky.co.kr') {
+                  _showDenied(context);
+                  return;
+                }
                 Navigator.push(
                   context,
                   MaterialPageRoute(

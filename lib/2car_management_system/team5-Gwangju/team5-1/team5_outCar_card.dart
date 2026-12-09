@@ -177,7 +177,6 @@ class Team5OutcarCard extends StatelessWidget {
                             'outName': name,
                             'outLocation': location,
                             'movedLocation': movedLocation,
-                            'wigetName': wigetName,
                             'etc': '$option12 $etc',
                           });
                           print('출차완료 업데이트 완료');
