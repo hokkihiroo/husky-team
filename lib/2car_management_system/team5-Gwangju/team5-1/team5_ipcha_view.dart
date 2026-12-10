@@ -905,6 +905,8 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 1,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -949,6 +951,8 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 2,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -993,6 +997,8 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 3,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1041,6 +1047,8 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 4,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1085,6 +1093,8 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                                   .doc(dataId)
                                   .update({
                                 'location': 5,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);

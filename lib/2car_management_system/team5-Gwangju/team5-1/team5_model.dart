@@ -1076,13 +1076,21 @@ class _CarStateState extends State<CarState> {
                     color: Colors.grey[700],
                   ),
                 ),
+                Text(
+                  '입차: $wigetName',
+                  style: TextStyle(
+                    fontSize: 15,
+                    fontWeight: FontWeight.w500,
+                    color: Colors.grey[700],
+                  ),
+                ),
               ],
             ),
           ),
           if (color != 3 && color != 6)
             Expanded(
               child: Container(
-                height: 60,
+                height: 70,
                 child: ElevatedButton(
                   onPressed: () async {
                     try {
@@ -1404,6 +1412,8 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 1,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1447,6 +1457,8 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 2,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1490,6 +1502,8 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 3,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1537,6 +1551,8 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 4,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1580,6 +1596,8 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 0,
+                                'wigetName':'', //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);
@@ -1623,6 +1641,8 @@ class _CarStateState extends State<CarState> {
                                   .doc(dataId)
                                   .update({
                                 'location': 5,
+                                'wigetName': widget.name, //이게 나중에 리스트에서 입차한사람임
+
                               });
                             } catch (e) {
                               print(e);

@@ -39,6 +39,7 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
       debugPrint('답변 전송 실패: $e');
     }
   }
+
   ////////////////////////////////////////////////////////////////
   // 메시지 수신 다이얼로그
   void _showReceivedMessage(String message) {
@@ -74,7 +75,6 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
                 onPressed: () {
                   Navigator.pop(dialogContext);
                   _showMessageDialog();
-
                 },
                 child: const Text(
                   '직접답변',
@@ -173,10 +173,6 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
     );
   }
 
-
-
-
-
   @override
   void initState() {
     super.initState();
@@ -186,9 +182,10 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
       _listenMessage();
     }
   }
+
   // 메시지 실시간 감지 구독
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
-  messageSubscription;
+      messageSubscription;
 
   // 마지막으로 확인한 메시지 시간
   DateTime? lastMessageTime;
@@ -198,11 +195,8 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
 
 // Firestore 메시지 실시간 감지
   void _listenMessage() {
-    messageSubscription = FirebaseFirestore.instance
-        .doc(MESSAGE2)
-        .snapshots()
-        .listen((snapshot) {
-
+    messageSubscription =
+        FirebaseFirestore.instance.doc(MESSAGE2).snapshots().listen((snapshot) {
       if (!snapshot.exists) return;
 
       final data = snapshot.data();
@@ -212,8 +206,7 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
       final message = data['message'] ?? '';
       final messageId = data['messageId'] ?? '';
 
-      if (message.toString().isEmpty ||
-          messageId.toString().isEmpty) {
+      if (message.toString().isEmpty || messageId.toString().isEmpty) {
         return;
       }
 
@@ -235,15 +228,13 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
 
         // 다이얼로그 표시
         if (mounted) {
-
           SystemSound.play(SystemSoundType.alert);
           _showReceivedMessage(message.toString());
         }
       }
-    },
-        onError: (error) {
-          debugPrint('메시지 감지 오류: $error');
-        });
+    }, onError: (error) {
+      debugPrint('메시지 감지 오류: $error');
+    });
   }
 
   @override
@@ -351,7 +342,6 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
                   child: const Team5GmcomOutstate(),
                 ),
               ),
-
               Align(
                 alignment: const Alignment(0, 0.1),
                 child: Team5GmcomSearch(
@@ -377,7 +367,6 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
         child: Row(
           children: [
             const SizedBox(width: 8),
-
             Expanded(
               flex: 3,
               child: SizedBox(
@@ -404,42 +393,6 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
                 ),
               ),
             ),
-
-            const SizedBox(width: 10),
-
-            Expanded(
-              flex: 1,
-              child: SizedBox(
-                height: 70,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: const Color(0xFF252525),
-                    foregroundColor: const Color(0xFFFFC107),
-                    elevation: 3,
-                    side: const BorderSide(
-                      color: Color(0xFFFFC107),
-                      width: 1.2,
-                    ),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (context) => Team5CarList(),
-                      ),
-                    );
-                  },
-                  child: const Icon(
-                    Icons.description_outlined,
-                    size: 30,
-                  ),
-                ),
-              ),
-            ),
-
             const SizedBox(width: 8),
           ],
         ),
