@@ -6,33 +6,23 @@ import '../team5_adress.dart';
 class Team5ElectricSelector extends StatefulWidget {
   final String carNumber;
   final String name;
-  final int color;
-  final int location;
-  final DateTime dateTime;
   final String dataId;
   final String etc;
-  final String remainTime;
-  final String movedLocation;
-  final String wigetName;
-  final String movingTime;
-  final String getMovingTime;
   final String carModelFrom;
+  final FieldValue enter;
+  // [추가] 기존 입차 Timestamp (없으면 null) 이거에 값이 있으면
+  // 카리스트에서 추가한거임
+  final Timestamp? sam;
 
   const Team5ElectricSelector({
     Key? key,
     required this.carNumber,
     required this.name,
-    required this.color,
-    required this.location,
-    required this.dateTime,
     required this.dataId,
     required this.etc,
-    required this.remainTime,
-    required this.movedLocation,
-    required this.wigetName,
-    required this.movingTime,
-    required this.getMovingTime,
     required this.carModelFrom,
+    required this.enter,
+    this.sam,
   }) : super(key: key);
 
   @override
@@ -234,6 +224,15 @@ class _Team5ElectricSelectorState extends State<Team5ElectricSelector> {
                   ),
                 ),
                 onPressed: () async {
+
+                  // [추가] 업데이트할 날짜의 컬렉션 주소 결정
+                  final String targetDate = widget.sam != null
+                      ? formatDate(widget.sam!.toDate())
+                      : formatTodayDate();
+
+                  final String targetAddress = TEAM5CARLIST + targetDate;
+
+
                   Navigator.pop(context);
 
                   if (selectedNumber == 0 || selectedLocation == 0) {
@@ -294,6 +293,10 @@ class _Team5ElectricSelectorState extends State<Team5ElectricSelector> {
                     );
                     return;
                   }
+                  print('dataId: ${widget.dataId}');
+                  print('TEAM5FIELD: $TEAM5FIELD');
+                  print('targetAddress: $targetAddress');
+                  print('sam: ${widget.sam?.toDate()}');
                   try {
                     await FirebaseFirestore.instance
                         .collection(TEAM5FIELD)
@@ -307,18 +310,25 @@ class _Team5ElectricSelectorState extends State<Team5ElectricSelector> {
 
                   try {
                     await FirebaseFirestore.instance
-                        .collection(CarListAdress)
+                        .collection(targetAddress)
                         .doc(widget.dataId)
                         .update({
-                      'etc': widget.etc,
-
+                      // [수정] sam이 있으면 '충전 ' 추가
+                      'etc': widget.sam != null ? '충전 ${widget.etc}' : widget.etc,
                     });
+                    print('dddddddddddddddddddddddddddddddddddddd');
+                    print(targetAddress);
+                    print(widget.sam);
+                    print(widget.etc);
                   } catch (e) {
                     print(e);
                   }
 
                   ElectricList = ELECTRICLIST + electricDate();
-                  ElectricDay =  electricDay(); //전기차 입차 날짜 업데이트
+                  // [수정] sam이 있으면 sam의 날짜, 없으면 오늘 날짜 사용
+                  ElectricDay = widget.sam != null
+                      ? '${widget.sam!.toDate().month.toString().padLeft(2, '0')}/${widget.sam!.toDate().day.toString().padLeft(2, '0')}'
+                      : electricDay();
 
 
                   try {
@@ -328,7 +338,11 @@ class _Team5ElectricSelectorState extends State<Team5ElectricSelector> {
                         .set({
                       'carNumber': widget.carNumber,
                       'enterName': widget.name,
-                      'enter': FieldValue.serverTimestamp(),
+                      'enter': widget.sam != null
+                          ? Timestamp.fromDate(
+                        widget.sam!.toDate().add(const Duration(minutes: 5)),
+                      )
+                          : widget.enter,
                       'out': '',
                       'etc': widget.etc,
                       'carModel': widget.carModelFrom,

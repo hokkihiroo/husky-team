@@ -280,7 +280,7 @@ class _DateControl extends StatelessWidget {
           width: 2,
         ),
         Text(
-          getWeeks(selectedDate.weekday),
+          team5GetWeeks(selectedDate.weekday),
           style: TextStyle(color: Colors.white, fontSize: 20),
         ),
         IconButton(
@@ -590,44 +590,92 @@ void showCarInfoBottomSheet2(
                       ),
                       IconButton(
                         padding: EdgeInsets.zero,
-                        // 👈 필수
                         constraints: const BoxConstraints(),
-                        // 👈 필수
                         tooltip: '삭제',
                         icon: const Icon(Icons.delete_outline),
                         color: Colors.red,
                         onPressed: () {
                           Navigator.pop(context);
+
                           showDialog(
                             context: context,
                             builder: (dialogContext) {
                               return AlertDialog(
-                                title: const Text('삭제 확인'),
+                                backgroundColor: const Color(0xFF252525),
+                                shape: RoundedRectangleBorder(
+                                  borderRadius: BorderRadius.circular(18),
+                                ),
+                                titlePadding: const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                                contentPadding: const EdgeInsets.fromLTRB(24, 8, 24, 20),
+                                actionsPadding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
+
+                                title: const Row(
+                                  children: [
+                                    Icon(
+                                      Icons.warning_amber_rounded,
+                                      color: Colors.redAccent,
+                                      size: 26,
+                                    ),
+                                    SizedBox(width: 10),
+                                    Text(
+                                      '삭제 확인',
+                                      style: TextStyle(
+                                        color: Colors.white,
+                                        fontSize: 19,
+                                        fontWeight: FontWeight.bold,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+
                                 content: const Text(
                                   '정말로 삭제하시겠습니까?\n이 작업은 되돌릴 수 없습니다.',
+                                  style: TextStyle(
+                                    color: Colors.white70,
+                                    fontSize: 14,
+                                    height: 1.6,
+                                  ),
                                 ),
+
                                 actions: [
                                   TextButton(
-                                    onPressed: () =>
-                                        Navigator.pop(dialogContext),
+                                    style: TextButton.styleFrom(
+                                      foregroundColor: Colors.white70,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 20,
+                                        vertical: 11,
+                                      ),
+                                    ),
+                                    onPressed: () => Navigator.pop(dialogContext),
                                     child: const Text('취소'),
                                   ),
-                                  SizedBox(width: 40),
-                                  ElevatedButton(
+
+                                  ElevatedButton.icon(
                                     style: ElevatedButton.styleFrom(
-                                      backgroundColor: Colors.black,
+                                      backgroundColor: Colors.redAccent,
+                                      foregroundColor: Colors.white,
+                                      elevation: 0,
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 18,
+                                        vertical: 11,
+                                      ),
+                                      shape: RoundedRectangleBorder(
+                                        borderRadius: BorderRadius.circular(10),
+                                      ),
                                     ),
                                     onPressed: () async {
                                       await FirebaseFirestore.instance
                                           .collection(COLOR5 + adress)
                                           .doc(id)
                                           .delete();
+
                                       Navigator.pop(dialogContext);
                                     },
-                                    child: const Text(
+                                    icon: const Icon(Icons.delete_outline, size: 18),
+                                    label: const Text(
                                       '삭제',
                                       style: TextStyle(
-                                        color: Colors.yellow,
+                                        fontWeight: FontWeight.bold,
                                       ),
                                     ),
                                   ),

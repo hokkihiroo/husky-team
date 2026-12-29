@@ -1372,17 +1372,11 @@ class _Team5IpchaViewState extends State<Team5IpchaView> {
                         return Team5ElectricSelector(
                           carNumber: carNumber,
                           name: name,
-                          color: color,
-                          location: location,
-                          dateTime: dateTime,
                           dataId: dataId,
                           etc: etc,
-                          remainTime: remainTime,
-                          movedLocation: movedLocation,
-                          wigetName: wigetName,
-                          movingTime: movingTime,
-                          getMovingTime: getMovingTime,
                           carModelFrom: carModelFrom,
+                          enter: FieldValue.serverTimestamp(), // 현재 서버 시간
+                          sam: null,
                         );
                       },
                     );

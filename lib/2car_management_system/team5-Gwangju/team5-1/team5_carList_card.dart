@@ -8,6 +8,7 @@ class Team5CarlistCard extends StatelessWidget {
   final String carNum;
   final String carBrand;
   final String carModel;
+  final String etc;
   final String enterName;
   final Timestamp inTime;
   final DateTime? outTime;
@@ -23,10 +24,16 @@ class Team5CarlistCard extends StatelessWidget {
     required this.carModel,
     required this.enterName,
     required this.movingTime,
+    required this.etc,
   });
 
   @override
   Widget build(BuildContext context) {
+    // [추가] 충전 여부 판별
+    // '충전' 단독 또는 '충전 '으로 시작할 때만 true
+    final bool isCharging =
+        etc == '충전' || etc.startsWith('충전 ');
+
     return Container(
       height: 40,
       padding: const EdgeInsets.symmetric(horizontal: 8.0),
@@ -50,7 +57,8 @@ class Team5CarlistCard extends StatelessWidget {
           ),
           _buildCell(
             width: 60,
-            text: carModel,
+            // [수정] 충전이면 차종 바로 뒤에 번개 표시
+            text: '$carModel${isCharging ? '⚡' : ''}',
           ),
           _buildCell(
             width: 60,

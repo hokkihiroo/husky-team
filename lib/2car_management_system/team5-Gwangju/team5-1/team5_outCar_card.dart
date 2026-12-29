@@ -1,7 +1,4 @@
-import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
-
-import '../team5_adress.dart';
 
 class Team5OutcarCard extends StatelessWidget {
   final String myName;
@@ -18,8 +15,10 @@ class Team5OutcarCard extends StatelessWidget {
   final int choolchaNum;
   final String email;
 
-
-  String CarListAdress = TEAM5CARLIST + formatTodayDate();
+  // 상위 클래스에서 전달받는 기능
+  final Future<void> Function() onPickup;
+  final Future<void> Function() onReturn;
+  final Future<void> Function() onOut;
 
   Team5OutcarCard({
     super.key,
@@ -36,6 +35,11 @@ class Team5OutcarCard extends StatelessWidget {
     required this.color,
     required this.choolchaNum,
     required this.email,
+
+    // 상위 클래스 콜백
+    required this.onPickup,
+    required this.onReturn,
+    required this.onOut,
   });
 
   @override
@@ -62,25 +66,27 @@ class Team5OutcarCard extends StatelessWidget {
                   fontWeight: FontWeight.bold,
                   color: color == 4
                       ? Colors.green
-                      : (name != null && name.isNotEmpty
-                          ? Colors.yellow
-                          : Colors.red),
+                      : (name.isNotEmpty ? Colors.yellow : Colors.red),
                 ),
               ),
               Text(
-                (name != null && name.isNotEmpty)
+                name.isNotEmpty
                     ? (color == 4
                     ? '회차중'
-                    : (name.length == 2 ? '${name[0]}    ${name[1]}' : name))
+                    : (name.length == 2
+                    ? '${name[0]}    ${name[1]}'
+                    : name))
                     : '비었음',
                 style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
-                  color: (name != null && name.isNotEmpty)
+                  color: name.isNotEmpty
                       ? (color == 4 ? Colors.green : Colors.yellow)
                       : Colors.black,
                 ),
               ),
+
+              // 일반 사용자 픽업/취소 버튼
               email != 'gj@teamhusky.co.kr'
                   ? Row(
                 mainAxisSize: MainAxisSize.min,
@@ -88,23 +94,14 @@ class Team5OutcarCard extends StatelessWidget {
                   ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.white,
-                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                     onPressed: () async {
-                      try {
-                        await FirebaseFirestore.instance
-                            .collection(TEAM5FIELD)
-                            .doc(dataId)
-                            .update({
-                          'name':
-                          (name == null || name.isEmpty) ? myName : '',
-                        });
-                      } catch (e) {
-                        print(e);
-                      }
+                      await onPickup();
                     },
                     child: const Text(
                       '픽업/취소',
@@ -115,100 +112,55 @@ class Team5OutcarCard extends StatelessWidget {
                       ),
                     ),
                   ),
-
                 ],
               )
+
+              // 공식 계정: 회차완료 버튼
                   : color == 4
                   ? ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        backgroundColor: Colors.white,
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                      ),
-                      onPressed: () async {
-                        try {
-                          await FirebaseFirestore.instance
-                              .collection(TEAM5FIELD)
-                              .doc(dataId)
-                              .update({
-                            'color': 1,
-                            'name': '',
-                          });
-                        } catch (e) {
-                          print(e);
-                        }
-                      },
-                      child: Text(
-                        '회차완료',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    )
-                  : ElevatedButton(
-                      style: ElevatedButton.styleFrom(
-                        padding: EdgeInsets.symmetric(horizontal: 20),
-                        backgroundColor: Colors.white, // 버튼 색상
-                        shape: RoundedRectangleBorder(
-                          borderRadius: BorderRadius.circular(8), // 버튼 둥글게
-                        ),
-                      ),
-                      onPressed: () async {
-                        try {
-                          await FirebaseFirestore.instance
-                              .collection(TEAM5FIELD)
-                              .doc(dataId)
-                              .delete();
-                          print('문서 삭제 완료');
-                        } catch (e) {
-                          print('문서 삭제 오류: $e');
-                        }
+                style: ElevatedButton.styleFrom(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 20),
+                  backgroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: () async {
+                  await onReturn();
+                },
+                child: const Text(
+                  '회차완료',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              )
 
-                        try {
-                          await FirebaseFirestore.instance
-                              .collection(CarListAdress)
-                              .doc(dataId)
-                              .update({
-                            'out': FieldValue.serverTimestamp(),
-                            'outName': name,
-                            'outLocation': location,
-                            'movedLocation': movedLocation,
-                            'etc': '$option12 $etc',
-                          });
-                          print('출차완료 업데이트 완료');
-                        } catch (e) {
-                          print('데이터가없어 업데이트가 존재하지 않습니다');
-                          showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text('하루 지난 데이터 입니다 '),
-                                actions: [
-                                  ElevatedButton(
-                                    onPressed: () {
-                                      Navigator.pop(context);
-                                    },
-                                    child: Text('확인'),
-                                  ),
-                                ],
-                              );
-                            },
-                          );
-                        }
-                      },
-                      child: Text(
-                        '출차완료',
-                        style: TextStyle(
-                          fontSize: 16,
-                          fontWeight: FontWeight.bold,
-                          color: Colors.black,
-                        ),
-                      ),
-                    ),
+              // 공식 계정: 출차완료 버튼
+                  : ElevatedButton(
+                style: ElevatedButton.styleFrom(
+                  padding:
+                  const EdgeInsets.symmetric(horizontal: 20),
+                  backgroundColor: Colors.white,
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                onPressed: () async {
+                  await onOut();
+                },
+                child: const Text(
+                  '출차완료',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.black,
+                  ),
+                ),
+              ),
             ],
           ),
           Row(
@@ -223,9 +175,9 @@ class Team5OutcarCard extends StatelessWidget {
               ),
             ],
           ),
-          Divider(
-            color: Colors.white, // 선 색상
-            thickness: 2.0, // 선 두께
+          const Divider(
+            color: Colors.white,
+            thickness: 2.0,
           ),
         ],
       ),

@@ -1,5 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-2/team5_reposi.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-2/team5_standby_card.dart';
 
@@ -13,12 +14,20 @@ class Team5Standby extends StatefulWidget {
     required this.name,
   });
 
-
   @override
   State<Team5Standby> createState() => _Team5StandbyState();
 }
 
 class _Team5StandbyState extends State<Team5Standby> {
+
+
+
+
+
+
+
+
+
 
   final repo = Team5Reposi();
   String Color5List = COLOR5 + formatTodayDate();
@@ -54,6 +63,511 @@ class _Team5StandbyState extends State<Team5Standby> {
   String option9 = '';
   String option11 = '';
   String option12 = '';
+
+
+  ///////////////////////////////////////////////////
+
+  //주유잔량 하이패스 킬로미터 넣는함수 (아래)
+  void showIntInputBottomSheet(
+      String carNumber,
+      String name,
+      int color,
+      int location,
+      DateTime dateTime,
+      String dataId,
+      String etc,
+      String remainTime,
+      String movedLocation,
+      String wigetName,
+      String movingTime,
+      String getMovingTime,
+      String carModelFrom,
+      String option1,
+      int option2,
+      int option3,
+      int option4,
+      String option5,
+      BuildContext rootContext, // 화면 context (show용)
+      ) {
+    final TextEditingController fuelController = TextEditingController();
+    final TextEditingController hipassController = TextEditingController();
+    final TextEditingController totalKmController = TextEditingController();
+    final TextEditingController oilPriceController = TextEditingController();
+
+    showModalBottomSheet(
+      context: rootContext,
+      isScrollControlled: true,
+      backgroundColor: Colors.transparent, // 👈 카드 느낌
+      builder: (sheetContext) {
+        return Padding(
+          padding: EdgeInsets.only(
+            bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+            top: 50,
+          ),
+          child: Align(
+            alignment: Alignment.topCenter,
+            child: Container(
+              width: MediaQuery.of(context).size.width.clamp(0, 290), // ⭐ 여기
+              padding: const EdgeInsets.all(20),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(20),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Colors.black26,
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  const Text(
+                    '차량 정보 입력',
+                    style: TextStyle(
+                      fontSize: 18,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  _inputField(
+                    controller: fuelController,
+                    label: '주유 잔량 (숫자만)',
+                    suffix: 'km',
+                    maxLength: 4,
+                  ),
+                  if (name != '주유') ...[
+                    const SizedBox(height: 12),
+                    _inputField(
+                      controller: hipassController,
+                      label: '하이패스 (숫자만)',
+                      suffix: '원',
+                      maxLength: 6,
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  _inputField(
+                    controller: totalKmController,
+                    label: '총 킬로수 (숫자만)',
+                    suffix: 'km',
+                    maxLength: 6,
+                  ),
+                  // 🔧 [수정] 주유일 때만 주유금액 입력칸 표시
+                  if (name == '주유') ...[
+                    const SizedBox(height: 12),
+                    _inputField(
+                      controller: oilPriceController,
+                      label: '주유금액 (숫자만)',
+                      suffix: '원',
+                      maxLength: 6,
+                    ),
+                  ],
+
+                  const SizedBox(height: 24),
+                  SizedBox(
+                    height: 48,
+                    child: Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceAround,
+                      children: [
+                        ElevatedButton(
+                          onPressed: () {
+                            Navigator.pop(context);
+                          },
+                          child: Text('취소'),
+                        ),
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.black,
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                          ),
+                          onPressed: () async {
+                            if (fuelController.text.isEmpty ||
+                                totalKmController.text.isEmpty ||
+                                (name != '주유' &&
+                                    hipassController.text.isEmpty)) {
+                              return;
+                            }
+                            // 🔧 [추가 위치 ⭐ 여기 ⭐]
+                            if (name == '주유' &&
+                                oilPriceController.text.isEmpty) {
+                              return;
+                            }
+                            final int fuel = int.parse(fuelController.text);
+                            final int hiPass = name == '주유'
+                                ? option2
+                                : int.parse(hipassController.text);
+
+                            final int totalKm =
+                            int.parse(totalKmController.text);
+                            int? oilPriceValue; // 🔧 [수정] 실제 저장할 값
+                            if (name == '주유' &&
+                                oilPriceController.text.isNotEmpty) {
+                              oilPriceValue =
+                                  int.parse(oilPriceController.text);
+                            }
+
+                            // 🔥 Firebase 저장
+                            Navigator.pop(sheetContext);
+
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(TEAM5FIELD)
+                                  .doc(dataId)
+                                  .update({
+                                'location': 11,
+                                'name': '',
+                                'etc': '',
+                                'option1': '', //필드에 있는 옵션1은 컬러5에 넣을 문서데이터저장
+                                'option2': hiPass, //하이패스
+                                'option3': fuel, //기름잔량
+                                'option4': totalKm, //총거리
+                                'option5': '', //  기본시승 비교시승 비대면시승 등등
+                                'option8': '', //  A-1 A-2 C D
+                                'option9': '', //  시승예약자 성함
+                              });
+                            } catch (e) {
+                              print('문서 삭제 오류: $e');
+                            }
+                            //상태 리스트
+                            try {
+                              await repo.createData(
+                                dataId: dataId,
+                                state: '시승복귀(B1)',
+                                wayToDrive: option5,
+                                totalKmBefore: option4,
+                                leftGasBefore: option3,
+                                hiPassBefore: option2,
+                                totalKmAfter: totalKm,
+                                leftGasAfter: fuel,
+                                hiPassAfter: hiPass,
+                                finishdName: widget.name,
+                                oilPriceValue: oilPriceValue,
+                                wayToDrive2: option8,
+                              );
+                            } catch (e) {
+                              print('문서 삭제 오류: $e');
+                            }
+
+                            try {
+                              await FirebaseFirestore.instance
+                                  .collection(Color5List)
+                                  .doc(option1) //field컬렉션에 저장된 컬러5에 저장할 문서 아이디
+                                  .update({
+                                'out': FieldValue.serverTimestamp(),
+                                'outName': name,
+                                'outLocation': location,
+                                'wigetName': wigetName,
+                                'etc': etc,
+                                'totalKmAfter': totalKm,
+                                'leftGasAfter': fuel,
+                                'hiPassAfter': hiPass,
+                                'option1': widget.name,
+                                //최종 3종 데이터 변경자
+                                'option2': name == '주유' ? oilPriceValue : 0,
+                                //컬러5에 주유한금액들어감
+                                'option5': option5,
+                                //기본시승 비교시승 비대면
+                                'option8': option8,
+                                // C D A-1
+                                'option9': option9,
+                                //시승예약자 성함
+                              });
+                            } catch (e) {
+                              await FirebaseFirestore.instance
+                                  .collection(Color5List)
+                                  .doc(option1)
+                                  .set({
+                                'carNumber': carNumber,
+                                'enterName': '',
+                                //자가주차하면 여기에 자가라고 들어가게함/시승차는 자기이름들어감
+                                'enter': Timestamp.fromDate(
+                                  DateTime(2026, 1, 1, 0, 0, 0), // 00:00:00
+                                ),
+
+                                'out': FieldValue.serverTimestamp(),
+                                'outName': name,
+                                'outLocation': location,
+                                'etc': etc,
+                                'movedLocation': '',
+                                'wigetName': wigetName,
+                                'movingTime': Timestamp.fromDate(
+                                  DateTime(2026, 1, 1, 0, 0, 0), // 00:00:00
+                                ),
+                                'carBrand': '제네시스',
+                                'carModel': carModelFrom,
+                                'totalKm': option4,
+                                'leftGas': option3,
+                                'hiPass': option2,
+                                'totalKmAfter': totalKm,
+                                'leftGasAfter': fuel,
+                                'hiPassAfter': hiPass,
+                                'option1': widget.name,
+                                //최종 3종 데이터 변경자
+                                'option2': name == '주유' ? oilPriceValue : 0,
+                                //주유금액
+                                'option5': option5,
+                                //현재 시승상태 대면 비대면 현장
+                                'option8': option8,
+                                // 시승상태 A-1 A-2 C D
+                                'option9': option9,
+                                //시승예약자 성함
+
+                                //아래는 아직없음
+                                'option3': '',
+                                'option4': '',
+                                'option6': '',
+                                'option7': '',
+                              });
+                            }
+
+                            bottomColor5Final(
+                                carNumber,
+                                name,
+                                color,
+                                location,
+                                dateTime,
+                                dataId,
+                                etc,
+                                remainTime,
+                                movedLocation,
+                                wigetName,
+                                movingTime,
+                                getMovingTime,
+                                carModelFrom,
+                                option1,
+                                option2,
+                                option3,
+                                option4,
+                                option5,
+                                rootContext,
+                                fuel,
+                                hiPass,
+                                totalKm,
+                                oilPriceValue);
+                          },
+                          child: const Text(
+                            '저장',
+                            style: TextStyle(
+                                fontSize: 16,
+                                fontWeight: FontWeight.bold,
+                                color: Colors.yellow),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        );
+      },
+    );
+  }
+
+  Widget _inputField({
+    required TextEditingController controller, //이함수는 상잔 주유잔량 하이패스 킬로미터 내용그리는함수
+    required String label,
+    required int maxLength,
+    String? suffix,
+  }) {
+    return TextField(
+      controller: controller,
+      keyboardType: TextInputType.number,
+      inputFormatters: [
+        FilteringTextInputFormatter.digitsOnly,
+        LengthLimitingTextInputFormatter(maxLength),
+      ],
+      decoration: InputDecoration(
+        labelText: label,
+        suffixText: suffix,
+        // ⭐ 여기
+        filled: true,
+        fillColor: Colors.grey.shade100,
+        border: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide.none,
+        ),
+      ),
+    );
+  }
+
+  void bottomColor5Final(
+      String carNumber,
+      String name,
+      int color,
+      int location,
+      DateTime dateTime,
+      String dataId,
+      String etc,
+      String remainTime,
+      String movedLocation,
+      String wigetName,
+      String movingTime, //최신화된 3대 (하이패스 총킬로수 주유잔량) 최종적용 함수
+      String getMovingTime,
+      String carModelFrom,
+      String option1,
+      int option2,
+      int option3,
+      int option4,
+      String option5,
+      BuildContext rootContext, // 화면 context (show용)
+      int fuel,
+      int hiPass,
+      int totalKm,
+      int? oilPrice,
+      ) {
+    showDialog(
+      context: rootContext,
+      builder: (dialogContext) {
+        return AlertDialog(
+          title: const Text(
+            '변경 내용 확인',
+            style: TextStyle(
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                '입력한 정보가 아래와 같이 반영되었습니다.',
+                style: TextStyle(fontSize: 14),
+              ),
+              SizedBox(height: 16),
+
+              // 헤더
+              Row(
+                children: [
+                  SizedBox(
+                      width: 70,
+                      child: Text('메뉴',
+                          style: TextStyle(fontWeight: FontWeight.bold))),
+                  Expanded(
+                      child: Text('전',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontWeight: FontWeight.bold))),
+                  Expanded(
+                      child: Text('후',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(fontWeight: FontWeight.bold))),
+                ],
+              ),
+              SizedBox(height: 8),
+              Divider(),
+
+              // 주유 잔량
+              Row(
+                children: [
+                  SizedBox(width: 70, child: Text('주유 잔량')),
+                  Expanded(
+                      child:
+                      Text(formatKm(option3), textAlign: TextAlign.center)),
+                  Expanded(
+                      child: Text(formatKm(fuel), textAlign: TextAlign.center)),
+                ],
+              ),
+              SizedBox(height: 8),
+
+              // 하이패스
+              Row(
+                children: [
+                  SizedBox(width: 70, child: Text('하이패스')),
+                  Expanded(
+                      child: Text(formatWon(option2),
+                          textAlign: TextAlign.center)),
+                  Expanded(
+                      child:
+                      Text(formatWon(hiPass), textAlign: TextAlign.center)),
+                ],
+              ),
+              SizedBox(height: 8),
+
+              // 총 킬로수
+              Row(
+                children: [
+                  SizedBox(width: 70, child: Text('총 킬로수')),
+                  Expanded(
+                      child:
+                      Text(formatKm(option4), textAlign: TextAlign.center)),
+                  Expanded(
+                      child:
+                      Text(formatKm(totalKm), textAlign: TextAlign.center)),
+                ],
+              ),
+              SizedBox(height: 8),
+              if (oilPrice != null) ...[
+                Row(
+                  children: [
+                    const SizedBox(width: 70, child: Text('주유금액')),
+                    const Expanded(
+                      child: SizedBox(), // ⭐ 빈 칸 유지
+                    ),
+                    Expanded(
+                      child: Text(
+                        formatWon(oilPrice),
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ],
+                ),
+                SizedBox(height: 8),
+              ],
+              Row(
+                children: [
+                  const SizedBox(width: 70, child: Text('변경한 사람')),
+                  const Expanded(
+                    child: SizedBox(), // ⭐ 빈 칸 유지
+                  ),
+                  Expanded(
+                    child: Text(
+                      widget.name,
+                      textAlign: TextAlign.center,
+                    ),
+                  ),
+                ],
+              ),
+            ],
+          ),
+          actions: [
+            Row(
+              mainAxisAlignment: MainAxisAlignment.spaceAround,
+              children: [
+                TextButton(
+                  style: TextButton.styleFrom(
+                    backgroundColor: Colors.black,
+                    padding: const EdgeInsets.symmetric(
+                        horizontal: 20, vertical: 12),
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(10),
+                    ),
+                  ),
+                  onPressed: () {
+                    Navigator.pop(dialogContext);
+                  },
+                  child: const Text(
+                    '확인',
+                    style: TextStyle(
+                      color: Colors.yellow,
+                      fontWeight: FontWeight.bold,
+                      fontSize: 14,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        );
+      },
+    );
+  }
+  ////////////////////////////////////////////////////////////////
+
+
 
 
   @override
@@ -128,10 +642,11 @@ class _Team5StandbyState extends State<Team5Standby> {
                 option5 = displayList[index]['option5']; //시승차 기타
                 option6 = displayList[index]['option6']; //3종 최근변경자 이름
                 option7 = displayList[index]
-                ['option7']; //시승차 타입 (고객= 0 시승차 60= 1 70=2 80=3 90=4
+                    ['option7']; //시승차 타입 (고객= 0 시승차 60= 1 70=2 80=3 90=4
                 option8 = displayList[index]['option8']; //시승차 A-1 A-2 C D
                 option9 = displayList[index]['option9']; //시승예약고객 성함
-                option10 = displayList[index]['option10'] as Timestamp?;       //출차시 사용할시간
+                option10 =
+                    displayList[index]['option10'] as Timestamp?; //출차시 사용할시간
                 //아래없음
 
                 option11 = displayList[index]['option11']; //시승차 예비용
@@ -186,28 +701,29 @@ class _Team5StandbyState extends State<Team5Standby> {
       },
     );
   }
+
   Widget bottomColor5(
-      String carNumber,
-      String name,
-      int color,
-      int location,
-      DateTime dateTime,
-      String dataId,
-      String etc,
-      String remainTime,
-      String movedLocation,
-      String wigetName,
-      String movingTime,
-      String getMovingTime,
-      String carModelFrom,
-      String option1,
-      int option2, //하이패스
-      int option3, //주유잔량
-      int option4, //총킬로수
-      String option5, //기타
-      String option6, //3대변경자
-      String option9, //3대변경자
-      ) {
+    String carNumber,
+    String name,
+    int color,
+    int location,
+    DateTime dateTime,
+    String dataId,
+    String etc,
+    String remainTime,
+    String movedLocation,
+    String wigetName,
+    String movingTime,
+    String getMovingTime,
+    String carModelFrom,
+    String option1,
+    int option2, //하이패스
+    int option3, //주유잔량
+    int option4, //총킬로수
+    String option5, //기타
+    String option6, //3대변경자
+    String option9, //3대변경자
+  ) {
     return AlertDialog(
       title: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -364,19 +880,19 @@ class _Team5StandbyState extends State<Team5Standby> {
             Row(
               children: [
                 Expanded(
-                  flex: 2,
                   child: ElevatedButton(
                     style: ElevatedButton.styleFrom(
                       backgroundColor: Colors.blueGrey,
                       padding: const EdgeInsets.symmetric(
-                        vertical: 15, // ⬅ 두께(높이) 증가
+                        vertical: 17,
                       ),
+                      minimumSize: const Size(0, 54),
                       shape: RoundedRectangleBorder(
                         borderRadius: BorderRadius.circular(8),
                       ),
                       textStyle: const TextStyle(
-                        fontWeight: FontWeight.w600, // 글자도 살짝 더 굵게
-                        fontSize: 17,
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
                       ),
                     ),
                     onPressed: () {
@@ -407,7 +923,7 @@ class _Team5StandbyState extends State<Team5Standby> {
                             actions: [
                               TextButton(
                                 onPressed: () {
-                                  Navigator.pop(context);
+                                  Navigator.pop(dialogContext);
                                 },
                                 child: const Text('취소'),
                               ),
@@ -440,12 +956,111 @@ class _Team5StandbyState extends State<Team5Standby> {
                         },
                       );
                     },
-                    child: Text(
+                    child: const Text(
                       '고객이름넣기',
                       style: TextStyle(
-                        fontSize: 13, // 텍스트 크기 증가
-                        fontWeight: FontWeight.bold, // 텍스트를 굵게
-                        color: Colors.black, // 텍스트 색상
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black,
+                      ),
+                    ),
+                  ),
+                ),
+                SizedBox(
+                  width: 10,
+                ),
+                Expanded(
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.black,
+                      padding: const EdgeInsets.symmetric(
+                        vertical: 17,
+                      ),
+                      minimumSize: const Size(0, 54),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      textStyle: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 15,
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      etcController.text = etc;
+
+                      setState(() {
+                        showDialog(
+                          context: context,
+                          builder: (BuildContext context) {
+                            return AlertDialog(
+                              title: const Text('특이사항'),
+                              content: Container(
+                                width: MediaQuery.of(context)
+                                    .size
+                                    .width
+                                    .clamp(0, 290),
+                                height: 150,
+                                child: Column(
+                                  children: [
+                                    TextField(
+                                      controller: etcController,
+                                      maxLength: 13,
+                                      decoration: const InputDecoration(
+                                        hintText: '특이사항 13자까지가능',
+                                      ),
+                                      onChanged: (value) {
+                                        etc = value;
+                                      },
+                                    ),
+                                    Row(
+                                      children: [
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: () async {
+                                              Navigator.pop(context);
+
+                                              try {
+                                                await FirebaseFirestore.instance
+                                                    .collection(TEAM5FIELD)
+                                                    .doc(dataId)
+                                                    .update({
+                                                  'etc': etc,
+                                                });
+                                              } catch (e) {
+                                                print(e);
+                                              }
+                                            },
+                                            child: const Text('등록'),
+                                          ),
+                                        ),
+                                        const SizedBox(
+                                          width: 20,
+                                        ),
+                                        Expanded(
+                                          child: ElevatedButton(
+                                            onPressed: () {
+                                              Navigator.pop(context);
+                                            },
+                                            child: const Text('취소'),
+                                          ),
+                                        ),
+                                      ],
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            );
+                          },
+                        );
+                      });
+                    },
+                    child: const Text(
+                      '특이사항입력하기',
+                      style: TextStyle(
+                        fontSize: 15,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.yellow,
                       ),
                     ),
                   ),
@@ -459,91 +1074,47 @@ class _Team5StandbyState extends State<Team5Standby> {
               children: [
                 Expanded(
                   child: ElevatedButton(
-                    style: ElevatedButton.styleFrom(
-                      backgroundColor: Colors.black,
-                      padding: const EdgeInsets.symmetric(
-                        vertical: 20, // ⬅ 두께(높이) 증가
-                      ),
-                      shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(8),
-                      ),
-                      textStyle: const TextStyle(
-                        fontWeight: FontWeight.w600, // 글자도 살짝 더 굵게
-                        fontSize: 17,
-                      ),
-                    ),
                     onPressed: () {
+                      // 현재 시승 정보창 닫기
                       Navigator.pop(context);
-                      etcController.text = etc;
 
-                      setState(() {
-                        showDialog(
-                            context: context,
-                            builder: (BuildContext context) {
-                              return AlertDialog(
-                                title: Text('특이사항'),
-                                content: Container(
-                                  width: MediaQuery.of(context)
-                                      .size
-                                      .width
-                                      .clamp(0, 290),
-                                  height: 150,
-                                  child: Column(
-                                    children: [
-                                      TextField(
-                                        controller: etcController,
-                                        maxLength: 13,
-                                        decoration: InputDecoration(
-                                          hintText: '특이사항 13자까지가능',
-                                        ),
-                                        onChanged: (value) {
-                                          etc = value;
-                                        },
-                                      ),
-                                      Row(
-                                        children: [
-                                          Expanded(
-                                              child: ElevatedButton(
-                                                  onPressed: () async {
-                                                    Navigator.pop(context);
-
-                                                    try {
-                                                      await FirebaseFirestore
-                                                          .instance
-                                                          .collection(TEAM5FIELD)
-                                                          .doc(dataId)
-                                                          .update({
-                                                        'etc': etc,
-                                                      });
-                                                    } catch (e) {
-                                                      print(e);
-                                                    }
-                                                  },
-                                                  child: Text('등록'))),
-                                          SizedBox(
-                                            width: 20,
-                                          ),
-                                          Expanded(
-                                              child: ElevatedButton(
-                                                  onPressed: () {
-                                                    Navigator.pop(context);
-                                                  },
-                                                  child: Text('취소'))),
-                                        ],
-                                      ),
-                                    ],
-                                  ),
-                                ),
-                              );
-                            });
-                      });
+                      // 차량 정보 입력 함수 실행
+                      showIntInputBottomSheet(
+                        carNumber,
+                        name,
+                        color,
+                        location,
+                        dateTime,
+                        dataId,
+                        etc,
+                        remainTime,
+                        movedLocation,
+                        wigetName,
+                        movingTime,
+                        getMovingTime,
+                        carModelFrom,
+                        option1,
+                        option2,
+                        option3,
+                        option4,
+                        option5,
+                        context,
+                      );
                     },
                     child: Text(
-                      '특이사항입력하기',
-                      style: TextStyle(
-                        fontSize: 15, // 텍스트 크기 증가
-                        fontWeight: FontWeight.bold, // 텍스트를 굵게
-                        color: Colors.yellow, // 텍스트 색상
+                      '시승완료',
+                      style: const TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: Colors.black87,
+                      ),
+                    ),
+                    style: ElevatedButton.styleFrom(
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 20, vertical: 20),
+                      backgroundColor: Colors.yellow,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(8),
                       ),
                     ),
                   ),
@@ -551,7 +1122,7 @@ class _Team5StandbyState extends State<Team5Standby> {
               ],
             ),
             SizedBox(
-              height: 5,
+              height: 10,
             ),
             Text(
               '$etc',

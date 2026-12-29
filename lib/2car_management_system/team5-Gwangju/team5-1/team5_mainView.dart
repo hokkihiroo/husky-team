@@ -566,20 +566,16 @@ class _Team5MainviewState extends State<Team5Mainview> {
     return Scaffold(
         backgroundColor: Colors.black,
         appBar: AppBar(
-          title: null,
-          titleSpacing: 0,
-
-          // 화면 정중앙 제목
-          flexibleSpace: const Center(
-            child: Text(
-              '제네시스 광주',
-              style: TextStyle(
-                color: Colors.yellow,
-                fontWeight: FontWeight.bold,
-                fontSize: 20,
-              ),
+          title: const Text(
+            '제네시스 광주',
+            style: TextStyle(
+              color: Colors.yellow,
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
             ),
           ),
+          centerTitle: true,
+          titleSpacing: 0,
 
           // 왼쪽: 뒤로가기 + 메시지
           leadingWidth: 110,
@@ -613,7 +609,11 @@ class _Team5MainviewState extends State<Team5Mainview> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                    builder: (context) => Team5Electric(),
+                    builder: (context) => Team5Electric(
+                      domesticBrands: domesticBrands,
+                      importedFamousBrands: importedFamousBrands,
+                      otherBrands: otherBrands,
+                    ),
                   ),
                 );
               },
@@ -803,7 +803,6 @@ class _Team5MainviewState extends State<Team5Mainview> {
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
                 email: widget.email,
-
               ),
               SizedBox(
                 height: 10,
@@ -1575,7 +1574,6 @@ class _Lists extends StatelessWidget {
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
                 email: email,
-
               ),
             ],
           ),
@@ -1593,7 +1591,6 @@ class _Lists extends StatelessWidget {
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
                 email: email,
-
               ),
             ],
           ),
@@ -1611,7 +1608,6 @@ class _Lists extends StatelessWidget {
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
                 email: email,
-
               ),
             ],
           ),
@@ -1629,7 +1625,6 @@ class _Lists extends StatelessWidget {
                 importedFamousBrands: importedFamousBrands,
                 otherBrands: otherBrands,
                 email: email,
-
               ),
             ],
           ),

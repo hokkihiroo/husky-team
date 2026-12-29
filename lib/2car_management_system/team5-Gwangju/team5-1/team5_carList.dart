@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:table_calendar/table_calendar.dart';
 import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_carList_card.dart';
+import 'package:team_husky/2car_management_system/team5-Gwangju/team5-1/team5_electric_selector.dart';
 
 import '../team5_adress.dart';
 
@@ -315,7 +316,7 @@ class _DateControl extends StatelessWidget {
 
         // 요일
         Text(
-          getWeeks(selectedDate.weekday),
+          team5GetWeeks(selectedDate.weekday),
           style: TextStyle(
             color: Colors.white,
             fontSize: 20,
@@ -348,7 +349,7 @@ class _DateControl extends StatelessWidget {
                 borderRadius: BorderRadius.circular(8),
               ),
               child: Text(
-                '총대수$count대',
+                '총$count대',
                 style: const TextStyle(
                   color: Color(0xFF8DE0AC),
                   fontSize: 13,
@@ -423,6 +424,7 @@ class ListModel extends StatelessWidget {
   final String adress;
   String dataId = '';
   String carNumber = '';
+  String carModel = '';
   String enterTime = '';
   String enterName = '';
   String etc = '';
@@ -482,6 +484,7 @@ class ListModel extends StatelessWidget {
                   print(document.id);
                   dataId = document.id;
                   carNumber = docs[index]['carNumber'];
+                  carModel = docs[index]['carModel'];
                   Timestamp sam = docs[index]['enter']; //입차시각
                   enterTime = getInTime(sam); //입차시각 변환코드
                   enterName = docs[index]['wigetName']; //입차한사람 이름
@@ -520,6 +523,7 @@ class ListModel extends StatelessWidget {
                     movedLocation,
                     adress,
                     selfParking,
+                      sam,
                   );
                 },
                 child: Padding(
@@ -527,6 +531,7 @@ class ListModel extends StatelessWidget {
                   child: Team5CarlistCard(
                     index: index + 1,
                     carNum: docs[index]['carNumber'],
+                    etc: docs[index]['etc'],
                     enterName: docs[index]['enterName'],
                     inTime: docs[index]['enter'],
                     outTime: docs[index]['out'] is Timestamp
@@ -560,6 +565,7 @@ class ListModel extends StatelessWidget {
     movedLocation,
     adress,
     selfParking,
+      sam,
   ) {
     showModalBottomSheet(
       context: context,
@@ -640,7 +646,115 @@ class ListModel extends StatelessWidget {
                           ],
                         ),
                       ),
+                      // 전기 버튼
+                      TextButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(context); // 첫 번째 Dialog 닫기
 
+                          if (carModel == null || carModel.trim().isEmpty) {
+                            await showDialog(
+                              context: context,
+                              builder: (BuildContext context) {
+                                return AlertDialog(
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(16),
+                                  ),
+                                  titlePadding:
+                                  const EdgeInsets.fromLTRB(24, 24, 24, 8),
+                                  contentPadding:
+                                  const EdgeInsets.fromLTRB(24, 0, 24, 16),
+                                  actionsPadding:
+                                  const EdgeInsets.only(right: 12, bottom: 12),
+                                  title: Row(
+                                    children: [
+                                      Icon(Icons.warning_amber_rounded,
+                                          color: Colors.orange, size: 28),
+                                      SizedBox(width: 8),
+                                      Text(
+                                        '안내',
+                                        style: TextStyle(
+                                          fontSize: 20,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                  content: Text(
+                                    '차종을 넣어주세요.',
+                                    style: TextStyle(
+                                      fontSize: 16,
+                                      color: Colors.black87,
+                                    ),
+                                  ),
+                                  actions: [
+                                    TextButton(
+                                      style: TextButton.styleFrom(
+                                        foregroundColor: Colors.white,
+                                        backgroundColor: Colors.blue,
+                                        shape: RoundedRectangleBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        padding: EdgeInsets.symmetric(
+                                            horizontal: 20, vertical: 10),
+                                      ),
+                                      onPressed: () {
+                                        Navigator.of(context).pop();
+                                      },
+                                      child: Text(
+                                        '닫기',
+                                        style: TextStyle(
+                                          fontSize: 16,
+                                          fontWeight: FontWeight.bold,
+                                        ),
+                                      ),
+                                    ),
+                                  ],
+                                );
+                              },
+                            );
+                            return;
+                          }
+
+                          await showDialog(
+                            context: context,
+                            builder: (BuildContext context) {
+                              return Team5ElectricSelector(
+                                carNumber: carNumber,
+                                name: enterName,
+                                dataId: dataId,
+                                etc: etc,
+                                carModelFrom: carModel,
+                                enter: FieldValue.serverTimestamp(), // 현재 서버 시간
+                                sam: sam,
+                              );
+                            },
+                          );
+                        },
+                        icon: const Icon(
+                          Icons.bolt_rounded,
+                          size: 17,
+                          color: Colors.yellow, // [수정] 아이콘 검정색
+                        ),
+                        label: const Text(
+                          '전기',
+                          style: TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w700,
+                            color: Colors.yellow, // [수정] 글자 노란색
+                          ),
+                        ),
+                        style: TextButton.styleFrom(
+                          backgroundColor: const Color(0xFF252525), // 어두운 배경
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 12,
+                            vertical: 9,
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                        ),
+                      ),
+                      SizedBox(width: 10,),
                       // 삭제 버튼
                       TextButton.icon(
                         onPressed: () {

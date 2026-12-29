@@ -20,7 +20,13 @@ final MESSAGE1 ='local/q0LRMbznxA2yPca1DKNw/NWIXrK7TWAq7gW8x1w1b/message1/';
 final MESSAGE2 ='local/q0LRMbznxA2yPca1DKNw/NWIXrK7TWAq7gW8x1w1b/message2/';
 
 
+String formatDate(DateTime date) {
+  final year = date.year.toString();
+  final month = date.month.toString().padLeft(2, '0');
+  final day = date.day.toString().padLeft(2, '0');
 
+  return year + month + day;
+}
 
 String formatTodayDate() {
   final now = DateTime.now();
@@ -92,7 +98,7 @@ String getOutTime(DateTime outTime) {
 }
 
 
-String getWeeks(int dayOfWeek){
+String team5GetWeeks(int dayOfWeek){
   if(dayOfWeek ==1){
     return '월';
   }else if (dayOfWeek==2){

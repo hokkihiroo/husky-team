@@ -23,7 +23,7 @@ class Team5GmcomMain extends StatefulWidget {
 }
 
 class _Team5GmcomMainState extends State<Team5GmcomMain> {
-/////////////////////////////////////////////////////////////////
+  /////////////////////////////////////////////////////////////////
   // 확인했습니다 자동 답변 전송
   Future<void> _sendConfirmMessage() async {
     try {
@@ -96,7 +96,10 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
           ),
           actions: [
             Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+              padding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 4,
+              ),
               child: Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -132,9 +135,8 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
                       ),
                     ),
                   ),
-                  SizedBox(
-                    width: 20,
-                  ),
+                  const SizedBox(width: 20),
+
                   // 직접답변하기
                   SizedBox(
                     height: 38,
@@ -185,7 +187,7 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
 
   // 메시지 실시간 감지 구독
   StreamSubscription<DocumentSnapshot<Map<String, dynamic>>>?
-      messageSubscription;
+  messageSubscription;
 
   // 마지막으로 확인한 메시지 시간
   DateTime? lastMessageTime;
@@ -193,48 +195,48 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
   // 마지막으로 확인한 메시지 ID
   String? lastMessageId;
 
-// Firestore 메시지 실시간 감지
+  // Firestore 메시지 실시간 감지
   void _listenMessage() {
     messageSubscription =
         FirebaseFirestore.instance.doc(MESSAGE2).snapshots().listen((snapshot) {
-      if (!snapshot.exists) return;
+          if (!snapshot.exists) return;
 
-      final data = snapshot.data();
+          final data = snapshot.data();
 
-      if (data == null) return;
+          if (data == null) return;
 
-      final message = data['message'] ?? '';
-      final messageId = data['messageId'] ?? '';
+          final message = data['message'] ?? '';
+          final messageId = data['messageId'] ?? '';
 
-      if (message.toString().isEmpty || messageId.toString().isEmpty) {
-        return;
-      }
+          if (message.toString().isEmpty || messageId.toString().isEmpty) {
+            return;
+          }
 
-      // 최초 데이터는 기존 메시지이므로 표시하지 않음
-      if (lastMessageId == null) {
-        lastMessageId = messageId.toString();
+          // 최초 데이터는 기존 메시지이므로 표시하지 않음
+          if (lastMessageId == null) {
+            lastMessageId = messageId.toString();
 
-        debugPrint('최초 메시지 확인: $message');
+            debugPrint('최초 메시지 확인: $message');
 
-        return;
-      }
+            return;
+          }
 
-      // 새로운 메시지 감지
-      if (messageId.toString() != lastMessageId) {
-        lastMessageId = messageId.toString();
+          // 새로운 메시지 감지
+          if (messageId.toString() != lastMessageId) {
+            lastMessageId = messageId.toString();
 
-        debugPrint('새로운 메시지 도착!');
-        debugPrint('메시지 내용: $message');
+            debugPrint('새로운 메시지 도착!');
+            debugPrint('메시지 내용: $message');
 
-        // 다이얼로그 표시
-        if (mounted) {
-          SystemSound.play(SystemSoundType.alert);
-          _showReceivedMessage(message.toString());
-        }
-      }
-    }, onError: (error) {
-      debugPrint('메시지 감지 오류: $error');
-    });
+            // 다이얼로그 표시
+            if (mounted) {
+              SystemSound.play(SystemSoundType.alert);
+              _showReceivedMessage(message.toString());
+            }
+          }
+        }, onError: (error) {
+          debugPrint('메시지 감지 오류: $error');
+        });
   }
 
   @override
@@ -280,6 +282,7 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
           );
         },
       );
+
       return;
     }
 
@@ -342,10 +345,17 @@ class _Team5GmcomMainState extends State<Team5GmcomMain> {
                   child: const Team5GmcomOutstate(),
                 ),
               ),
+
+              // 검색창 바깥을 터치하면 키보드와 포커스 해제
               Align(
                 alignment: const Alignment(0, 0.1),
-                child: Team5GmcomSearch(
-                  width: constraints.maxWidth * 0.65,
+                child: TapRegion(
+                  onTapOutside: (_) {
+                    FocusScope.of(context).unfocus();
+                  },
+                  child: Team5GmcomSearch(
+                    width: constraints.maxWidth * 0.65,
+                  ),
                 ),
               ),
             ],
